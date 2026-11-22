@@ -1,0 +1,106 @@
+.root {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--card);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 0.125rem;
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  font-weight: var(--font-weight-medium);
+  color: var(--foreground);
+}
+
+.description {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  color: var(--muted-foreground);
+}
+
+.close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  transition:
+    color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+}
+
+.close:hover {
+  color: var(--foreground);
+  background-color: var(--accent);
+}
+
+.close:focus-visible {
+  outline: none;
+  box-shadow: var(--ring-shadow);
+}
+
+.info {
+  border-color: color-mix(in oklab, var(--info) 30%, var(--border));
+  background-color: color-mix(in oklab, var(--info) 8%, var(--card));
+}
+
+.info .icon {
+  color: var(--info);
+}
+
+.success {
+  border-color: color-mix(in oklab, var(--success) 30%, var(--border));
+  background-color: color-mix(in oklab, var(--success) 8%, var(--card));
+}
+
+.success .icon {
+  color: var(--success);
+}
+
+.warning {
+  border-color: color-mix(in oklab, var(--warning) 34%, var(--border));
+  background-color: color-mix(in oklab, var(--warning) 9%, var(--card));
+}
+
+.warning .icon {
+  color: var(--warning);
+}
+
+.destructive {
+  border-color: color-mix(in oklab, var(--destructive) 34%, var(--border));
+  background-color: color-mix(in oklab, var(--destructive) 8%, var(--card));
+}
+
+.destructive .icon {
+  color: var(--destructive);
+}

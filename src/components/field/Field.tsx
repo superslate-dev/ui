@@ -1,0 +1,115 @@
+import * as React from 'react'
+import {cn} from '../../utils/cn'
+import classes from './field.module.css'
+
+export interface FieldContextValue {
+  id: string
+  descriptionId: string
+  errorId: string
+  invalid: boolean
+  disabled: boolean
+  required: boolean
+}
+
+const FieldContext = React.createContext<FieldContextValue | null>(null)
+
+export function useFieldContext(): FieldContextValue | null {
+  return React.useContext(FieldContext)
+}
+
+export interface FieldRootProps extends React.HTMLAttributes<HTMLDivElement> {
+  id?: string
+  invalid?: boolean
+  disabled?: boolean
+  required?: boolean
+}
+
+export function FieldRoot({
+  id,
+  invalid = false,
+  disabled = false,
+  required = false,
+  className,
+  children,
+  ...props
+}: FieldRootProps) {
+  const generatedId = React.useId()
+  const fieldId = id ?? generatedId
+  const value = React.useMemo<FieldContextValue>(
+    () => ({
+      id: fieldId,
+      descriptionId: `${fieldId}-description`,
+      errorId: `${fieldId}-error`,
+      invalid,
+      disabled,
+      required,
+    }),
+    [fieldId, invalid, disabled, required],
+  )
+
+  return (
+    <FieldContext.Provider value={value}>
+      <div
+        data-ss-ui="field"
+        data-invalid={invalid || undefined}
+        data-disabled={disabled || undefined}
+        className={cn(classes.root, className)}
+        {...props}
+      >
+        {children}
+      </div>
+    </FieldContext.Provider>
+  )
+}
+
+export interface FieldLabelProps extends React.LabelHTMLAttributes<HTMLLabelElement> {
+  required?: boolean
+}
+
+export function FieldLabel({required, className, children, htmlFor, ...props}: FieldLabelProps) {
+  const ctx = useFieldContext()
+  const isRequired = required ?? ctx?.required ?? false
+  return (
+    <label
+      htmlFor={htmlFor ?? ctx?.id}
+      className={cn(classes.label, ctx?.disabled && classes.labelDisabled, className)}
+      {...props}
+    >
+      {children}
+      {isRequired && (
+        <span className={classes.required} aria-hidden="true">
+          *
+        </span>
+      )}
+    </label>
+  )
+}
+
+export function FieldDescription({
+  id,
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLParagraphElement>) {
+  const ctx = useFieldContext()
+  return <p id={id ?? ctx?.descriptionId} className={cn(classes.description, className)} {...props} />
+}
+
+export function FieldError({id, className, ...props}: React.HTMLAttributes<HTMLParagraphElement>) {
+  const ctx = useFieldContext()
+  return (
+    <p
+      id={id ?? ctx?.errorId}
+      role="alert"
+      aria-live="polite"
+      className={cn(classes.error, className)}
+      {...props}
+    />
+  )
+}
+
+export const Field = {
+  Root: FieldRoot,
+  Label: FieldLabel,
+  Description: FieldDescription,
+  Error: FieldError,
+}

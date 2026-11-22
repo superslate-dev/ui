@@ -1,0 +1,29 @@
+.root {
+  display: inline-block;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  border: 2px solid color-mix(in oklab, currentColor 22%, transparent);
+  border-top-color: currentColor;
+  animation: ss-spin var(--duration-spin) linear infinite;
+}
+
+.xs {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.sm {
+  width: 1rem;
+  height: 1rem;
+}
+
+.md {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.lg {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-width: 2.5px;
+}

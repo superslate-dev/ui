@@ -1,0 +1,457 @@
+import * as React from 'react'
+import {Toaster} from '../src/index'
+import registryData from './generated/registry.json'
+import {BlocksShowcase} from './blocks'
+import {COMPONENT_DEMOS} from './demos'
+import {TokensView, type UiColorMode, type UiThemePreset} from './tokens-view'
+
+type StudioView = 'components' | 'blocks' | 'tokens'
+type CodeTab = 'cli' | 'npm' | 'tsx' | 'css'
+
+interface RegistryFile {
+  path: string
+  content: string
+}
+
+interface RegistryItem {
+  name: string
+  title: string
+  category: string
+  zag: string | null
+  description: string
+  dependencies: string[]
+  registryDependencies: string[]
+  files: RegistryFile[]
+}
+
+const ITEMS = registryData.items as RegistryItem[]
+const SHARED = registryData.shared as Record<string, {content: string}>
+
+function ContractMark() {
+  return (
+    <svg className="studio-brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+      <defs>
+        <linearGradient id="hdr-slate" x1="9" y1="5" x2="55" y2="59" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#102b57" />
+          <stop offset=".42" stopColor="#07152b" />
+          <stop offset="1" stopColor="#020508" />
+        </linearGradient>
+        <linearGradient id="hdr-edge" x1="11" y1="3" x2="54" y2="61" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#9bc3ff" />
+          <stop offset=".24" stopColor="#5d96ef" />
+          <stop offset=".7" stopColor="#21477f" />
+          <stop offset="1" stopColor="#10213d" />
+        </linearGradient>
+      </defs>
+      <rect width="64" height="64" rx="15" fill="#020508" />
+      <rect x="2.5" y="2.5" width="59" height="59" rx="12.5" fill="url(#hdr-slate)" stroke="url(#hdr-edge)" />
+      <rect x="7.5" y="7.5" width="49" height="49" rx="9.5" fill="none" stroke="#9bc3ff" strokeOpacity=".16" />
+      <path d="M47 16.5H26C19.5 16.5 15.5 19.5 15.5 24C15.5 28 18.5 30 24 31.8L28.5 33.3" fill="none" stroke="#edf4ff" strokeWidth="8.5" strokeLinecap="square" strokeLinejoin="round" />
+      <path d="M35.5 30.7L40 32.2C45.5 34 48.5 36.5 48.5 41C48.5 45.5 44.5 48.5 38 48.5H17" fill="none" stroke="#edf4ff" strokeWidth="8.5" strokeLinecap="square" strokeLinejoin="round" />
+      <rect x="29.75" y="29.75" width="4.5" height="4.5" rx=".75" fill="#6fa8ff" />
+    </svg>
+  )
+}
+
+function parseHash(): {view: StudioView; component: string} {
+  const hash = window.location.hash.replace(/^#/, '').trim()
+  if (hash === 'blocks') return {view: 'blocks', component: 'dialog'}
+  if (hash === 'tokens') return {view: 'tokens', component: 'dialog'}
+  if (ITEMS.some(item => item.name === hash)) return {view: 'components', component: hash}
+  return {view: 'components', component: 'dialog'}
+}
+
+export function App() {
+  const initial = React.useMemo(() => parseHash(), [])
+  const [view, setView] = React.useState<StudioView>(initial.view)
+  const [selectedName, setSelectedName] = React.useState<string>(initial.component)
+  const [query, setQuery] = React.useState('')
+  const [studioTheme, setStudioTheme] = React.useState<'dark' | 'light'>('dark')
+  const [uiMode, setUiMode] = React.useState<UiColorMode>('dark')
+  const [uiPreset, setUiPreset] = React.useState<UiThemePreset>('neutral')
+  const [radius, setRadius] = React.useState('0.625rem')
+  const [installMode, setInstallMode] = React.useState<'cli' | 'npm'>('cli')
+  const [codeTab, setCodeTab] = React.useState<CodeTab>('cli')
+  const [copiedId, setCopiedId] = React.useState<string | null>(null)
+
+  React.useEffect(() => {
+    const root = document.documentElement
+    root.setAttribute('data-studio-theme', studioTheme)
+    root.setAttribute('data-ui-mode', uiMode)
+    root.setAttribute('data-ui-theme', uiPreset)
+    root.classList.toggle('dark', uiMode === 'dark')
+    root.style.setProperty('--radius', radius)
+  }, [studioTheme, uiMode, uiPreset, radius])
+
+  React.useEffect(() => {
+    const nextHash = view === 'components' ? `#${selectedName}` : `#${view}`
+    if (window.location.hash !== nextHash) {
+      window.history.replaceState(null, '', nextHash)
+    }
+  }, [view, selectedName])
+
+  const copyText = (id: string, text: string) => {
+    void navigator.clipboard.writeText(text)
+    setCopiedId(id)
+    setTimeout(() => setCopiedId(curr => (curr === id ? null : curr)), 1600)
+  }
+
+  const activeItem = ITEMS.find(item => item.name === selectedName) ?? ITEMS[0]!
+  const demo = COMPONENT_DEMOS[activeItem.name]
+  const tsxFile = activeItem.files.find(f => f.path.endsWith('.tsx'))
+  const cssFile = activeItem.files.find(f => f.path.endsWith('.css'))
+
+  const filteredItems = React.useMemo(() => {
+    const q = query.trim().toLowerCase()
+    if (!q) return ITEMS
+    return ITEMS.filter(
+      item =>
+        item.name.includes(q) ||
+        item.title.toLowerCase().includes(q) ||
+        item.description.toLowerCase().includes(q) ||
+        (item.zag && item.zag.includes(q)),
+    )
+  }, [query])
+
+  const interactiveItems = filteredItems.filter(item => item.category === 'interactive')
+  const coreItems = filteredItems.filter(item => item.category === 'core')
+
+  const heroCommand = installMode === 'cli' ? 'npx @superslate/ui init' : 'npm install @superslate/ui'
+  const addCommand = `npx @superslate/ui add ${activeItem.name}`
+
+  const activeCodeText =
+    codeTab === 'npm'
+      ? (demo?.usage ?? '')
+      : codeTab === 'tsx'
+        ? (tsxFile?.content ?? '')
+        : (cssFile?.content ?? '')
+
+  return (
+    <>
+      <header className="studio-header">
+        <div className="studio-header-rails" aria-hidden="true" />
+        <div className="studio-header-inner">
+          <a className="studio-brand" href="https://superslate.dev/?ref=ui" aria-label="Superslate home">
+            <ContractMark />
+            <span className="studio-brand-word">superslate</span>
+            <span className="studio-brand-scope">/ ui</span>
+          </a>
+
+          <nav className="studio-nav" aria-label="Studio views">
+            {([
+              {id: 'components', label: `Components (${ITEMS.length})`},
+              {id: 'blocks', label: 'SaaS Blocks'},
+              {id: 'tokens', label: 'Tokens'},
+            ] as const).map(tab => (
+              <button
+                key={tab.id}
+                type="button"
+                className={`studio-nav-tab ${view === tab.id ? 'active' : ''}`}
+                onClick={() => setView(tab.id)}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </nav>
+
+          <div className="studio-header-right">
+            <div className="studio-ext-links">
+              <a href="https://github.com/superslate-dev/ui" target="_blank" rel="noopener">
+                GitHub
+              </a>
+              <a href="https://superslate.dev/avatars/">Avatars</a>
+              <a href="https://superslate.dev/?ref=ui">Superslate ↗</a>
+            </div>
+            <div className="studio-seg" role="group" aria-label="Shell theme">
+              {(['dark', 'light'] as const).map(theme => (
+                <button
+                  key={theme}
+                  type="button"
+                  className={`studio-seg-btn ${studioTheme === theme ? 'active' : ''}`}
+                  onClick={() => {
+                    setStudioTheme(theme)
+                    setUiMode(theme)
+                  }}
+                >
+                  {theme[0]!.toUpperCase() + theme.slice(1)}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main className="studio-frame">
+        <section className="studio-band">
+          <div className="studio-band-inner">
+            <div className="studio-intro">
+              <div className="studio-intro-copy">
+                <span className="studio-spec">
+                  @SUPERSLATE/UI v{registryData.version} · ZAG.JS 1.48 · ZERO TAILWIND · MIT
+                </span>
+                <h1 className="studio-title">Zag.js primitives. Plain CSS Modules.</h1>
+                <p className="studio-lede">
+                  26 accessible React 19 primitives built on finite state machines and OKLCH semantic
+                  tokens. Install from npm or copy uncompiled source into your repository with one command.
+                </p>
+              </div>
+              <div className="studio-install-box">
+                <div className="studio-seg" role="group" aria-label="Install mode">
+                  <button
+                    type="button"
+                    className={`studio-seg-btn ${installMode === 'cli' ? 'active' : ''}`}
+                    onClick={() => setInstallMode('cli')}
+                  >
+                    Source CLI
+                  </button>
+                  <button
+                    type="button"
+                    className={`studio-seg-btn ${installMode === 'npm' ? 'active' : ''}`}
+                    onClick={() => setInstallMode('npm')}
+                  >
+                    npm Package
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  className={`studio-cmd ${copiedId === 'hero' ? 'copied' : ''}`}
+                  onClick={() => copyText('hero', heroCommand)}
+                >
+                  <span className="studio-cmd-prompt">$</span>
+                  <span>{heroCommand}</span>
+                  <span className="studio-cmd-status">{copiedId === 'hero' ? 'Copied' : 'Copy'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="studio-band">
+          <div className="studio-band-inner">
+            {view === 'components' && (
+              <div className="studio-workbench">
+                <aside className="studio-panel studio-sidebar" aria-label="Component inventory">
+                  <div className="studio-panel-head">
+                    <span>PRIMITIVES</span>
+                    <span>{filteredItems.length} / {ITEMS.length}</span>
+                  </div>
+                  <div className="studio-search-wrap">
+                    <input
+                      type="search"
+                      value={query}
+                      onChange={e => setQuery(e.target.value)}
+                      placeholder="Filter components…"
+                      aria-label="Filter components"
+                      className="studio-search"
+                    />
+                  </div>
+                  {interactiveItems.length > 0 && (
+                    <div className="studio-list-group">
+                      <div className="studio-group-title">ZAG.JS INTERACTIVE ({interactiveItems.length})</div>
+                      {interactiveItems.map(item => (
+                        <button
+                          key={item.name}
+                          type="button"
+                          className={`studio-comp-btn ${item.name === activeItem.name ? 'active' : ''}`}
+                          onClick={() => setSelectedName(item.name)}
+                        >
+                          <span>{item.title}</span>
+                          <span className="studio-comp-tag">zag</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {coreItems.length > 0 && (
+                    <div className="studio-list-group">
+                      <div className="studio-group-title">CORE PRIMITIVES ({coreItems.length})</div>
+                      {coreItems.map(item => (
+                        <button
+                          key={item.name}
+                          type="button"
+                          className={`studio-comp-btn ${item.name === activeItem.name ? 'active' : ''}`}
+                          onClick={() => setSelectedName(item.name)}
+                        >
+                          <span>{item.title}</span>
+                          <span className="studio-comp-tag">css</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </aside>
+
+                <div className="studio-main-col">
+                  <div className="studio-comp-header">
+                    <div>
+                      <h2 className="studio-comp-title">{activeItem.title}</h2>
+                      <p className="studio-comp-desc">{activeItem.description}</p>
+                    </div>
+                    <div className="studio-pill-meta">
+                      <span className="studio-chip">
+                        {activeItem.zag ?? 'zero external deps'}
+                      </span>
+                      <a
+                        className="studio-chip"
+                        href={`/ui/r/${activeItem.name}.json`}
+                        target="_blank"
+                        rel="noopener"
+                      >
+                        /r/{activeItem.name}.json ↗
+                      </a>
+                    </div>
+                  </div>
+
+                  <section className="studio-panel">
+                    <div className="studio-panel-head">
+                      <span>INTERACTIVE PREVIEW · {activeItem.name.toUpperCase()}</span>
+                      <div className="studio-preview-controls">
+                        <div className="studio-seg" role="group" aria-label="Preview theme preset">
+                          {(['neutral', 'cobalt', 'stone'] as const).map(preset => (
+                            <button
+                              key={preset}
+                              type="button"
+                              className={`studio-seg-btn ${uiPreset === preset ? 'active' : ''}`}
+                              onClick={() => setUiPreset(preset)}
+                            >
+                              {preset[0]!.toUpperCase() + preset.slice(1)}
+                            </button>
+                          ))}
+                        </div>
+                        <div className="studio-seg" role="group" aria-label="Preview light or dark mode">
+                          {(['light', 'dark'] as const).map(mode => (
+                            <button
+                              key={mode}
+                              type="button"
+                              className={`studio-seg-btn ${uiMode === mode ? 'active' : ''}`}
+                              onClick={() => setUiMode(mode)}
+                            >
+                              {mode[0]!.toUpperCase() + mode.slice(1)}
+                            </button>
+                          ))}
+                        </div>
+                        <div className="studio-seg" role="group" aria-label="Preview border radius">
+                          {[
+                            {label: '0', value: '0px'},
+                            {label: '6', value: '0.375rem'},
+                            {label: '10', value: '0.625rem'},
+                            {label: '14', value: '0.875rem'},
+                          ].map(opt => (
+                            <button
+                              key={opt.label}
+                              type="button"
+                              className={`studio-seg-btn ${radius === opt.value ? 'active' : ''}`}
+                              onClick={() => setRadius(opt.value)}
+                            >
+                              r:{opt.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="studio-stage">
+                      {demo ? demo.render() : null}
+                    </div>
+                  </section>
+
+                  <section className="studio-panel">
+                    <div className="studio-panel-head">
+                      <div className="studio-code-tabs" role="tablist" aria-label="Install and source tabs">
+                        {([
+                          {id: 'cli', label: 'CLI'},
+                          {id: 'npm', label: 'npm Usage'},
+                          {id: 'tsx', label: tsxFile?.path.split('/').pop() ?? 'TSX'},
+                          {id: 'css', label: cssFile?.path.split('/').pop() ?? 'CSS'},
+                        ] as const).map(tab => (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            role="tab"
+                            aria-selected={codeTab === tab.id}
+                            className={`studio-code-tab ${codeTab === tab.id ? 'active' : ''}`}
+                            onClick={() => setCodeTab(tab.id)}
+                          >
+                            {tab.label}
+                          </button>
+                        ))}
+                      </div>
+                      {codeTab !== 'cli' && (
+                        <button
+                          type="button"
+                          className={`studio-copy-btn ${copiedId === codeTab ? 'copied' : ''}`}
+                          onClick={() => copyText(codeTab, activeCodeText)}
+                        >
+                          {copiedId === codeTab ? 'Copied' : 'Copy'}
+                        </button>
+                      )}
+                    </div>
+
+                    {codeTab === 'cli' ? (
+                      <div className="studio-cli-meta">
+                        <div>Copy the uncompiled TSX + CSS Module directly into your project:</div>
+                        <div className="studio-cli-line">
+                          <span>$ {addCommand}</span>
+                          <button
+                            type="button"
+                            className={`studio-copy-btn ${copiedId === 'add-cmd' ? 'copied' : ''}`}
+                            onClick={() => copyText('add-cmd', addCommand)}
+                          >
+                            {copiedId === 'add-cmd' ? 'Copied' : 'Copy'}
+                          </button>
+                        </div>
+                        {activeItem.dependencies.length > 0 && (
+                          <div style={{fontFamily: 'var(--ss-font-mono)', fontSize: '0.78rem', color: 'var(--ss-muted)'}}>
+                            Peer packages: {activeItem.dependencies.join(', ')}
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="studio-code-body">
+                        <pre>
+                          <code>{activeCodeText}</code>
+                        </pre>
+                      </div>
+                    )}
+                  </section>
+                </div>
+              </div>
+            )}
+
+            {view === 'blocks' && <BlocksShowcase />}
+
+            {view === 'tokens' && (
+              <TokensView
+                preset={uiPreset}
+                mode={uiMode}
+                radius={radius}
+                onPresetChange={setUiPreset}
+                onModeChange={setUiMode}
+                onRadiusChange={setRadius}
+                tokensCss={SHARED['styles/tokens']?.content ?? ''}
+                themesCss={SHARED['styles/themes']?.content ?? ''}
+              />
+            )}
+          </div>
+        </section>
+      </main>
+
+      <footer className="studio-footer">
+        <div className="studio-footer-inner">
+          <span>© {new Date().getFullYear()} Supercollective · MIT open source</span>
+          <div className="studio-footer-links">
+            <a href="https://superslate.dev/?ref=ui">Superslate</a>
+            <a href="https://superslate.dev/avatars/">Avatars</a>
+            <a href="/ui/r/registry.json">registry.json</a>
+            <a href="/ui/index.md">index.md</a>
+            <a href="https://www.npmjs.com/package/@superslate/ui" target="_blank" rel="noopener">
+              npm
+            </a>
+            <a href="https://github.com/superslate-dev/ui" target="_blank" rel="noopener">
+              GitHub
+            </a>
+          </div>
+        </div>
+      </footer>
+
+      <Toaster />
+    </>
+  )
+}

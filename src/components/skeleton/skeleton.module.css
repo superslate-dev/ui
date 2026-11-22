@@ -1,0 +1,17 @@
+.root {
+  background-color: var(--muted);
+  animation: ss-pulse 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.rect {
+  border-radius: var(--radius-md);
+}
+
+.text {
+  height: 0.875rem;
+  border-radius: var(--radius-xs);
+}
+
+.circle {
+  border-radius: 9999px;
+}

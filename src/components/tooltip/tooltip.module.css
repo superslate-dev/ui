@@ -1,0 +1,28 @@
+.positioner {
+  --z-index: var(--z-overlay);
+  z-index: var(--z-overlay);
+}
+
+.content {
+  position: relative;
+  max-width: 18rem;
+  padding: 0.375rem 0.625rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--foreground);
+  color: var(--background);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  font-weight: var(--font-weight-medium);
+  box-shadow: var(--shadow-sm);
+  animation: ss-enter var(--duration-instant) var(--ease-out);
+}
+
+.arrow {
+  --arrow-size: 6px;
+  --arrow-background: var(--foreground);
+}
+
+.arrowTip {
+  background-color: var(--foreground);
+}

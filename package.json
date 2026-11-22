@@ -1,0 +1,117 @@
+{
+  "name": "@superslate/ui",
+  "version": "0.1.0",
+  "description": "Accessible React 19 UI primitives built on Zag.js state machines, plain CSS Modules, and OKLCH semantic tokens. Zero Tailwind required. Use as an npm library or copy source via CLI.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Supercollective <npm@supercollective.studio> (https://superslate.dev)",
+  "homepage": "https://superslate.dev/ui/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/superslate-dev/ui.git"
+  },
+  "bugs": {
+    "url": "https://github.com/superslate-dev/ui/issues"
+  },
+  "keywords": [
+    "react",
+    "ui",
+    "components",
+    "design-system",
+    "zag-js",
+    "css-modules",
+    "oklch",
+    "accessible",
+    "aria",
+    "no-tailwind",
+    "cli",
+    "superslate"
+  ],
+  "sideEffects": [
+    "*.css"
+  ],
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./styles.css": "./dist/styles.css",
+    "./tokens.css": "./dist/tokens.css",
+    "./themes.css": "./dist/themes.css",
+    "./base.css": "./dist/base.css",
+    "./registry.json": "./dist/registry/registry.json",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "superslate-ui": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build:registry": "node scripts/build-registry.mjs",
+    "build:lib": "vite build --config vite.lib.config.ts && tsc -p tsconfig.build.json && node scripts/finalize-lib.mjs",
+    "build:cli": "tsup src/cli.ts --format esm --out-dir dist --no-splitting --clean false",
+    "build": "bun run build:registry && bun run build:lib && bun run build:cli",
+    "build:studio": "bun run build:registry && vite build",
+    "dev": "bun run build:registry && vite --host",
+    "preview": "vite preview --host",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test --parallel --randomize",
+    "smoke": "node scripts/smoke.mjs",
+    "preview:og": "node scripts/generate-og.mjs",
+    "cf:deploy": "wrangler deploy",
+    "verify": "bun run build:registry && bun run typecheck && bun run test && bun run build && bun run smoke && bun run build:studio",
+    "prepublishOnly": "bun run build:registry && bun run typecheck && bun run test && bun run build && bun run smoke"
+  },
+  "dependencies": {
+    "@zag-js/accordion": "1.48.0",
+    "@zag-js/checkbox": "1.48.0",
+    "@zag-js/dialog": "1.48.0",
+    "@zag-js/menu": "1.48.0",
+    "@zag-js/pagination": "1.48.0",
+    "@zag-js/popover": "1.48.0",
+    "@zag-js/react": "1.48.0",
+    "@zag-js/select": "1.48.0",
+    "@zag-js/switch": "1.48.0",
+    "@zag-js/tabs": "1.48.0",
+    "@zag-js/toast": "1.48.0",
+    "@zag-js/tooltip": "1.48.0"
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "react-dom": ">=18"
+  },
+  "devDependencies": {
+    "@fontsource-variable/geist": "^5.2.5",
+    "@fontsource-variable/geist-mono": "^5.2.5",
+    "@types/bun": "^1.4.5",
+    "@types/node": "^24.0.3",
+    "@types/react": "^19.1.8",
+    "@types/react-dom": "^19.1.6",
+    "@vitejs/plugin-react": "^4.7.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "tsup": "^8.5.0",
+    "typescript": "^5.8.3",
+    "vite": "^7.0.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
