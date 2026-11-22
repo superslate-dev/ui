@@ -1,6 +1,6 @@
 {
   "name": "@superslate/ui",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Accessible React 19 UI primitives built on Zag.js state machines, plain CSS Modules, and OKLCH semantic tokens. Zero Tailwind required. Use as an npm library or copy source via CLI.",
   "type": "module",
   "license": "MIT",
