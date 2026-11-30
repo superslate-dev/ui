@@ -1,12 +1,14 @@
 import * as React from 'react'
 import {Toaster} from '../src/index'
 import registryData from './generated/registry.json'
+import {AgentPlayground} from './agent-playground'
 import {BlocksShowcase} from './blocks'
 import {COMPONENT_DEMOS} from './demos'
 import {TokensView, type UiColorMode, type UiThemePreset} from './tokens-view'
 
-type StudioView = 'components' | 'blocks' | 'tokens'
+type StudioView = 'components' | 'agent' | 'blocks' | 'tokens'
 type CodeTab = 'cli' | 'npm' | 'tsx' | 'css'
+type InstallMode = 'cli' | 'npm' | 'skill'
 
 interface RegistryFile {
   path: string
@@ -19,6 +21,7 @@ interface RegistryItem {
   category: string
   zag: string | null
   description: string
+  agentActions?: string[]
   dependencies: string[]
   registryDependencies: string[]
   files: RegistryFile[]
@@ -55,6 +58,7 @@ function ContractMark() {
 
 function parseHash(): {view: StudioView; component: string} {
   const hash = window.location.hash.replace(/^#/, '').trim()
+  if (hash === 'agent') return {view: 'agent', component: 'dialog'}
   if (hash === 'blocks') return {view: 'blocks', component: 'dialog'}
   if (hash === 'tokens') return {view: 'tokens', component: 'dialog'}
   if (ITEMS.some(item => item.name === hash)) return {view: 'components', component: hash}
@@ -70,7 +74,7 @@ export function App() {
   const [uiMode, setUiMode] = React.useState<UiColorMode>('dark')
   const [uiPreset, setUiPreset] = React.useState<UiThemePreset>('neutral')
   const [radius, setRadius] = React.useState('0.625rem')
-  const [installMode, setInstallMode] = React.useState<'cli' | 'npm'>('cli')
+  const [installMode, setInstallMode] = React.useState<InstallMode>('cli')
   const [codeTab, setCodeTab] = React.useState<CodeTab>('cli')
   const [copiedId, setCopiedId] = React.useState<string | null>(null)
 
@@ -116,7 +120,12 @@ export function App() {
   const interactiveItems = filteredItems.filter(item => item.category === 'interactive')
   const coreItems = filteredItems.filter(item => item.category === 'core')
 
-  const heroCommand = installMode === 'cli' ? 'npx @superslate/ui init' : 'npm install @superslate/ui'
+  const heroCommand =
+    installMode === 'cli'
+      ? 'npx @superslate/ui init --with-agent'
+      : installMode === 'npm'
+        ? 'npm install @superslate/ui'
+        : 'npx skills add superslate-dev/ui --skill superslate-ui'
   const addCommand = `npx @superslate/ui add ${activeItem.name}`
 
   const activeCodeText =
@@ -140,6 +149,7 @@ export function App() {
           <nav className="studio-nav" aria-label="Studio views">
             {([
               {id: 'components', label: `Components (${ITEMS.length})`},
+              {id: 'agent', label: 'Agent Bridge'},
               {id: 'blocks', label: 'SaaS Blocks'},
               {id: 'tokens', label: 'Tokens'},
             ] as const).map(tab => (
@@ -156,10 +166,12 @@ export function App() {
 
           <div className="studio-header-right">
             <div className="studio-ext-links">
+              <a href="/ui/llms.txt" target="_blank" rel="noopener">
+                llms.txt
+              </a>
               <a href="https://github.com/superslate-dev/ui" target="_blank" rel="noopener">
                 GitHub
               </a>
-              <a href="https://superslate.dev/avatars/">Avatars</a>
               <a href="https://superslate.dev/?ref=ui">Superslate ↗</a>
             </div>
             <div className="studio-seg" role="group" aria-label="Shell theme">
@@ -187,30 +199,31 @@ export function App() {
             <div className="studio-intro">
               <div className="studio-intro-copy">
                 <span className="studio-spec">
-                  @SUPERSLATE/UI v{registryData.version} · ZAG.JS 1.48 · ZERO TAILWIND · MIT
+                  @SUPERSLATE/UI v{registryData.version} · ZAG.JS 1.48 · AGENT BRIDGE + WEBMCP · ZERO TAILWIND · MIT
                 </span>
-                <h1 className="studio-title">Zag.js primitives. Plain CSS Modules.</h1>
+                <h1 className="studio-title">Agent-ready Zag.js primitives. Plain CSS Modules.</h1>
                 <p className="studio-lede">
-                  26 accessible React 19 primitives built on finite state machines and OKLCH semantic
-                  tokens. Install from npm or copy uncompiled source into your repository with one command.
+                  {ITEMS.length} accessible React 19 primitives, composable headless behaviors, and
+                  a built-in WebMCP Agent Bridge with OKLCH tokens. Install from npm or copy source
+                  via CLI.
                 </p>
               </div>
               <div className="studio-install-box">
                 <div className="studio-seg" role="group" aria-label="Install mode">
-                  <button
-                    type="button"
-                    className={`studio-seg-btn ${installMode === 'cli' ? 'active' : ''}`}
-                    onClick={() => setInstallMode('cli')}
-                  >
-                    Source CLI
-                  </button>
-                  <button
-                    type="button"
-                    className={`studio-seg-btn ${installMode === 'npm' ? 'active' : ''}`}
-                    onClick={() => setInstallMode('npm')}
-                  >
-                    npm Package
-                  </button>
+                  {([
+                    {id: 'cli', label: 'Source CLI'},
+                    {id: 'npm', label: 'npm Package'},
+                    {id: 'skill', label: 'Agent Skill'},
+                  ] as const).map(opt => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      className={`studio-seg-btn ${installMode === opt.id ? 'active' : ''}`}
+                      onClick={() => setInstallMode(opt.id)}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
                 </div>
                 <button
                   type="button"
@@ -247,7 +260,7 @@ export function App() {
                   </div>
                   {interactiveItems.length > 0 && (
                     <div className="studio-list-group">
-                      <div className="studio-group-title">ZAG.JS INTERACTIVE ({interactiveItems.length})</div>
+                      <div className="studio-group-title">INTERACTIVE ({interactiveItems.length})</div>
                       {interactiveItems.map(item => (
                         <button
                           key={item.name}
@@ -256,7 +269,7 @@ export function App() {
                           onClick={() => setSelectedName(item.name)}
                         >
                           <span>{item.title}</span>
-                          <span className="studio-comp-tag">zag</span>
+                          <span className="studio-comp-tag">{item.zag ? 'zag' : 'beh'}</span>
                         </button>
                       ))}
                     </div>
@@ -287,15 +300,28 @@ export function App() {
                     </div>
                     <div className="studio-pill-meta">
                       <span className="studio-chip">
-                        {activeItem.zag ?? 'zero external deps'}
+                        {activeItem.zag ?? (activeItem.category === 'interactive' ? '@superslate/ui/behaviors' : 'zero external deps')}
                       </span>
+                      {activeItem.agentActions && activeItem.agentActions.length > 0 && (
+                        <span className="studio-chip">
+                          agent: {activeItem.agentActions.join(', ')}
+                        </span>
+                      )}
+                      <a
+                        className="studio-chip"
+                        href={`/ui/docs/components/${activeItem.name}.md`}
+                        target="_blank"
+                        rel="noopener"
+                      >
+                        .md ↗
+                      </a>
                       <a
                         className="studio-chip"
                         href={`/ui/r/${activeItem.name}.json`}
                         target="_blank"
                         rel="noopener"
                       >
-                        /r/{activeItem.name}.json ↗
+                        .json ↗
                       </a>
                     </div>
                   </div>
@@ -415,6 +441,8 @@ export function App() {
               </div>
             )}
 
+            {view === 'agent' && <AgentPlayground />}
+
             {view === 'blocks' && <BlocksShowcase />}
 
             {view === 'tokens' && (
@@ -439,8 +467,8 @@ export function App() {
           <div className="studio-footer-links">
             <a href="https://superslate.dev/?ref=ui">Superslate</a>
             <a href="https://superslate.dev/avatars/">Avatars</a>
+            <a href="/ui/llms.txt">llms.txt</a>
             <a href="/ui/r/registry.json">registry.json</a>
-            <a href="/ui/index.md">index.md</a>
             <a href="https://www.npmjs.com/package/@superslate/ui" target="_blank" rel="noopener">
               npm
             </a>

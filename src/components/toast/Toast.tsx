@@ -1,6 +1,7 @@
 import * as React from 'react'
 import * as zagToast from '@zag-js/toast'
 import {Portal, normalizeProps, useMachine} from '@zag-js/react'
+import {collectButtonsIn, useAgentControl} from '../../utils/agent-registry'
 import {cn} from '../../utils/cn'
 import {
   AlertCircleIcon,
@@ -109,6 +110,7 @@ export interface ToasterProps {
 }
 
 export function Toaster({store = toaster, label = 'Notifications', className}: ToasterProps) {
+  const groupRef = React.useRef<HTMLDivElement | null>(null)
   const service = useMachine(zagToast.group.machine, {
     id: React.useId(),
     store,
@@ -116,9 +118,35 @@ export function Toaster({store = toaster, label = 'Notifications', className}: T
   const api = zagToast.group.connect(service, normalizeProps)
   const items = api.getToasts()
 
+  useAgentControl({
+    component: 'toast',
+    elementRef: groupRef,
+    getLabel: () => label,
+    isShown: () => items.length > 0,
+    getState: () => ({
+      count: items.length,
+    }),
+    getText: () =>
+      items
+        .map(item =>
+          [typeof item.title === 'string' ? item.title : '', typeof item.description === 'string' ? item.description : '']
+            .filter(Boolean)
+            .join(': '),
+        )
+        .filter(Boolean),
+    getButtons: () => collectButtonsIn(groupRef.current),
+    actions: {
+      dismiss: () => {
+        store.dismiss()
+        return true
+      },
+    },
+  })
+
   return (
     <Portal>
       <div
+        ref={groupRef}
         {...api.getGroupProps({label})}
         data-ss-ui="toaster"
         className={cn(classes.group, className)}

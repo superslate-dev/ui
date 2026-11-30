@@ -1,15 +1,29 @@
 import * as React from 'react'
 import * as dialog from '@zag-js/dialog'
 import {Portal, normalizeProps, useMachine} from '@zag-js/react'
+import {
+  AgentTriggerOwner,
+  collectButtonsIn,
+  collectHeadingAndText,
+  createChangeDetails,
+  useAgentControl,
+  type ChangeDetails,
+} from '../../utils/agent-registry'
 import {cn} from '../../utils/cn'
 import {Slot} from '../../utils/slot'
 import classes from './alert-dialog.module.css'
 
 type DialogApi = ReturnType<typeof dialog.connect>
 
-const AlertDialogContext = React.createContext<DialogApi | null>(null)
+interface AlertDialogInternalContext {
+  api: DialogApi
+  triggerRef: React.MutableRefObject<HTMLElement | null>
+  contentRef: React.MutableRefObject<HTMLElement | null>
+}
 
-function useAlertDialogApi(): DialogApi {
+const AlertDialogContext = React.createContext<AlertDialogInternalContext | null>(null)
+
+function useAlertDialogContext(): AlertDialogInternalContext {
   const ctx = React.useContext(AlertDialogContext)
   if (!ctx) throw new Error('AlertDialog parts must be rendered inside AlertDialog.Root')
   return ctx
@@ -19,7 +33,7 @@ export interface AlertDialogRootProps {
   children: React.ReactNode
   open?: boolean
   defaultOpen?: boolean
-  onOpenChange?: (open: boolean) => void
+  onOpenChange?: (open: boolean, details: ChangeDetails) => void
 }
 
 export function AlertDialogRoot({
@@ -29,6 +43,62 @@ export function AlertDialogRoot({
   onOpenChange,
 }: AlertDialogRootProps) {
   const isControlled = open !== undefined
+  const triggerRef = React.useRef<HTMLElement | null>(null)
+  const contentRef = React.useRef<HTMLElement | null>(null)
+  const apiRef = React.useRef<DialogApi | null>(null)
+  const prevOpenRef = React.useRef<boolean>(Boolean(open ?? defaultOpen))
+  const revertingRef = React.useRef(false)
+
+  const agent = useAgentControl({
+    component: 'alert-dialog',
+    getElement: () => (apiRef.current?.open ? contentRef.current ?? triggerRef.current : triggerRef.current ?? contentRef.current),
+    getElements: () => [triggerRef.current, contentRef.current],
+    getLabel: () => {
+      if (apiRef.current?.open && contentRef.current) {
+        const {title} = collectHeadingAndText(contentRef.current)
+        if (title) return title
+      }
+      const trigger = triggerRef.current
+      if (trigger) {
+        return trigger.getAttribute('aria-label')?.trim() || (trigger.textContent ?? '').replace(/\s+/g, ' ').trim() || undefined
+      }
+      return undefined
+    },
+    getState: () => ({
+      open: apiRef.current?.open ?? Boolean(open ?? defaultOpen),
+    }),
+    getText: () => {
+      if (!apiRef.current?.open) return undefined
+      const {text} = collectHeadingAndText(contentRef.current)
+      return text.length > 0 ? text : undefined
+    },
+    getButtons: () => (apiRef.current?.open ? collectButtonsIn(contentRef.current) : undefined),
+    reveals: {
+      isOpen: () => Boolean(apiRef.current?.open),
+      open: () => apiRef.current?.setOpen(true),
+      close: () => apiRef.current?.setOpen(false),
+    },
+    actions: {
+      setOpen: (next: unknown) => {
+        if (typeof next !== 'boolean') return false
+        apiRef.current?.setOpen(next)
+        return true
+      },
+      open: () => {
+        apiRef.current?.setOpen(true)
+        return true
+      },
+      close: () => {
+        apiRef.current?.setOpen(false)
+        return true
+      },
+      press: () => {
+        apiRef.current?.setOpen(true)
+        return true
+      },
+    },
+  })
+
   const service = useMachine(dialog.machine, {
     id: React.useId(),
     role: 'alertdialog',
@@ -36,11 +106,33 @@ export function AlertDialogRoot({
     closeOnInteractOutside: false,
     closeOnEscape: true,
     preventScroll: true,
-    onOpenChange: details => onOpenChange?.(details.open),
+    onOpenChange: details => {
+      if (revertingRef.current) {
+        revertingRef.current = false
+        return
+      }
+      const prev = prevOpenRef.current
+      const changeDetails = createChangeDetails()
+      onOpenChange?.(details.open, changeDetails)
+      if (changeDetails.isCanceled()) {
+        if (!isControlled) {
+          revertingRef.current = true
+          apiRef.current?.setOpen(prev)
+        }
+        return
+      }
+      prevOpenRef.current = details.open
+      agent.emit('open', details.open, prev, 'open-change')
+    },
   })
   const api = dialog.connect(service, normalizeProps)
+  apiRef.current = api
+  if (isControlled && open !== undefined) {
+    prevOpenRef.current = open
+  }
 
-  return <AlertDialogContext.Provider value={api}>{children}</AlertDialogContext.Provider>
+  const ctx = React.useMemo(() => ({api, triggerRef, contentRef}), [api])
+  return <AlertDialogContext.Provider value={ctx}>{children}</AlertDialogContext.Provider>
 }
 
 export interface AlertDialogTriggerProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -48,16 +140,23 @@ export interface AlertDialogTriggerProps extends React.ButtonHTMLAttributes<HTML
 }
 
 export function AlertDialogTrigger({asChild = false, children, ...props}: AlertDialogTriggerProps) {
-  const api = useAlertDialogApi()
+  const {api, triggerRef} = useAlertDialogContext()
   if (asChild) {
     return (
-      <Slot {...api.getTriggerProps()} {...props}>
-        {children}
-      </Slot>
+      <AgentTriggerOwner>
+        <Slot ref={triggerRef} {...api.getTriggerProps()} {...props}>
+          {children}
+        </Slot>
+      </AgentTriggerOwner>
     )
   }
   return (
-    <button type="button" {...api.getTriggerProps()} {...props}>
+    <button
+      ref={triggerRef as React.RefObject<HTMLButtonElement | null>}
+      type="button"
+      {...api.getTriggerProps()}
+      {...props}
+    >
       {children}
     </button>
   )
@@ -68,7 +167,7 @@ export function AlertDialogContent({
   children,
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
-  const api = useAlertDialogApi()
+  const {api, contentRef} = useAlertDialogContext()
   if (!api.open) return null
 
   return (
@@ -76,6 +175,7 @@ export function AlertDialogContent({
       <div {...api.getBackdropProps()} className={classes.backdrop} />
       <div {...api.getPositionerProps()} className={classes.positioner}>
         <div
+          ref={contentRef as React.RefObject<HTMLDivElement | null>}
           {...api.getContentProps()}
           data-ss-ui="alert-dialog"
           className={cn(classes.content, className)}
@@ -93,7 +193,7 @@ export function AlertDialogHeader({className, ...props}: React.HTMLAttributes<HT
 }
 
 export function AlertDialogTitle({className, ...props}: React.HTMLAttributes<HTMLHeadingElement>) {
-  const api = useAlertDialogApi()
+  const {api} = useAlertDialogContext()
   return <h2 {...api.getTitleProps()} className={cn(classes.title, className)} {...props} />
 }
 
@@ -101,7 +201,7 @@ export function AlertDialogDescription({
   className,
   ...props
 }: React.HTMLAttributes<HTMLParagraphElement>) {
-  const api = useAlertDialogApi()
+  const {api} = useAlertDialogContext()
   return (
     <p {...api.getDescriptionProps()} className={cn(classes.description, className)} {...props} />
   )
@@ -116,7 +216,7 @@ export interface AlertDialogActionProps extends React.ButtonHTMLAttributes<HTMLB
 }
 
 export function AlertDialogCancel({asChild = false, children, ...props}: AlertDialogActionProps) {
-  const api = useAlertDialogApi()
+  const {api} = useAlertDialogContext()
   if (asChild) {
     return (
       <Slot {...api.getCloseTriggerProps()} {...props}>
@@ -137,7 +237,7 @@ export function AlertDialogAction({
   children,
   ...props
 }: AlertDialogActionProps) {
-  const api = useAlertDialogApi()
+  const {api} = useAlertDialogContext()
   const handleClick: React.MouseEventHandler<HTMLButtonElement> = event => {
     onClick?.(event)
     if (!event.defaultPrevented) {

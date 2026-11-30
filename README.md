@@ -1,10 +1,11 @@
 # `@superslate/ui`
 
-Accessible React 19 UI primitives built on **Zag.js** state machines, **plain CSS Modules**, and **OKLCH semantic tokens**. Zero Tailwind required.
+Agent-ready React 19 UI primitives, composable headless behaviors, and a built-in WebMCP Agent Bridge powered by **Zag.js** state machines, **plain CSS Modules**, and **OKLCH semantic tokens**. Zero Tailwind required.
 
-Use it as a versioned npm library **or** copy the uncompiled `.tsx` and `.module.css` source directly into your repository via the built-in CLI.
+Use it as a versioned npm library **or** copy uncompiled `.tsx` and `.module.css` source directly into your repository via the built-in CLI.
 
-- **Interactive Studio & Playground:** [superslate.dev/ui](https://superslate.dev/ui/)
+- **Interactive Studio & Live Agent Bridge Playground:** [superslate.dev/ui](https://superslate.dev/ui/)
+- **Agent Docs (`llms.txt`):** [superslate.dev/ui/llms.txt](https://superslate.dev/ui/llms.txt)
 - **Static Component Registry:** [superslate.dev/ui/r/registry.json](https://superslate.dev/ui/r/registry.json)
 - **Built by:** [Superslate](https://superslate.dev/?ref=ui) — source-owned TypeScript SaaS foundation
 
@@ -13,8 +14,8 @@ Use it as a versioned npm library **or** copy the uncompiled `.tsx` and `.module
 ### Option A: Copy source into your repo (CLI)
 
 ```bash
-npx @superslate/ui init
-npx @superslate/ui add button dialog select tabs toast
+npx @superslate/ui init --with-agent --with-behaviors
+npx @superslate/ui add button dialog select combobox command tabs toast
 ```
 
 Import the generated `styles/index.css` once in your application entry and install only the `@zag-js/*` machines required by the components you added.
@@ -46,33 +47,70 @@ export function Example() {
 }
 ```
 
-## Theme Presets
+### Give your coding agent the skill
 
-Neutral light and dark OKLCH tokens ship by default (`.dark` or `[data-ui-mode="dark"]`). For additional presets, import `@superslate/ui/themes.css` and set `data-ui-theme="cobalt"` or `data-ui-theme="stone"` on `<html>`.
+```bash
+npx skills add superslate-dev/ui --skill superslate-ui
+```
 
-## Components (26)
+Version-pinned Markdown docs also ship directly inside `node_modules/@superslate/ui/docs/llms.txt`.
 
-### Zag.js Interactive Primitives (13)
+## Runtime Agent Bridge & WebMCP (`@superslate/ui/agent`)
 
-| Component | State Machine | Exports |
-| --- | --- | --- |
-| `accordion` | `@zag-js/accordion` | `Accordion.Root`, `Item`, `Trigger`, `Content` |
-| `alert-dialog` | `@zag-js/dialog` | `AlertDialog.Root`, `Trigger`, `Content`, `Header`, `Title`, `Description`, `Footer`, `Cancel`, `Action` |
-| `checkbox` | `@zag-js/checkbox` | `Checkbox` |
-| `dialog` | `@zag-js/dialog` | `Dialog.Root`, `Trigger`, `Content`, `Header`, `Title`, `Description`, `Body`, `Footer`, `Close` |
-| `drawer` | `@zag-js/dialog` | `Drawer.Root`, `Trigger`, `Content`, `Header`, `Title`, `Description`, `Body`, `Footer`, `Close` |
-| `menu` | `@zag-js/menu` | `Menu.Root`, `Trigger`, `Content`, `Item`, `Separator`, `Group` |
-| `pagination` | `@zag-js/pagination` | `Pagination` |
-| `popover` | `@zag-js/popover` | `Popover.Root`, `Trigger`, `Content`, `Header`, `Title`, `Description`, `Close` |
-| `select` | `@zag-js/select` | `Select.Root`, `Trigger`, `Content`, `Item` |
-| `switch` | `@zag-js/switch` | `Switch` |
-| `tabs` | `@zag-js/tabs` | `Tabs.Root`, `List`, `Trigger`, `Content` |
-| `toast` | `@zag-js/toast` | `Toaster`, `toaster`, `createToaster` |
-| `tooltip` | `@zag-js/tooltip` | `Tooltip.Root`, `Trigger`, `Content` |
+Every interactive and form primitive automatically joins a zero-overhead live registry so an AI agent or WebMCP browser can read component state (`snapshot`, `query`) and run multi-step workflows (`act`) through component APIs instead of screenshots or brittle click loops.
+
+```ts
+import {createAgent, agentTools, registerTools, createHistory} from '@superslate/ui/agent'
+
+const agent = createAgent({
+  allow: step => !step.confirm || window.confirm(step.confirm),
+})
+
+// Drive multiple controls in one call (auto-opens closed tabs, accordions, menus, and dialogs):
+await agent.act({
+  steps: [
+    {ref: 'Project name', action: 'setValue', args: ['Atlas']},
+    {ref: 'Primary region', action: 'setValue', args: ['EU Central (Frankfurt)']},
+    {ref: 'Weekly digest', action: 'setChecked', args: [true]},
+    {ref: 'Save settings', action: 'press'},
+  ],
+})
+
+// Register act / query / snapshot tools with WebMCP-capable browsers:
+const unregister = registerTools(agent, {allow: () => true})
+
+// Undo only changes made by the agent:
+const history = createHistory(agent)
+await history.undoSource('agent')
+```
+
+Safety marks work on any element or ancestor:
+- `data-agent-confirm="<warning>"` — blocks destructive steps until `allow(step)` approves (or returns `"Needs a person"`).
+- `data-agent-hidden` — hides a region from `snapshot`, `query`, and `act`.
+- `data-agent-secret` — redacts sensitive values as `"[redacted]"` (automatic on password inputs and OTP `PinInput`).
+
+## Composable Headless Behaviors (`@superslate/ui/behaviors`)
+
+Zero-dependency interaction building blocks for bespoke components (`useRovingFocus`, `spatialMove`, `useFocusRecovery`, `fuzzyScore`, `rankMatches`, `useTypeahead`, `useDismissableLayer`, `useHotkeys`, `formatShortcut`, `announce`) — plus `useAgentControl` so any custom widget joins the same Agent Bridge and WebMCP layer.
+
+## Testing Kit (`@superslate/ui/testing`)
+
+Verify WAI-ARIA contracts (`checkPattern`) and agent-readiness (`assertAgentReady`) in Vitest, Jest, or `bun test`.
+
+## Components (35)
+
+### Interactive Primitives (22)
+
+- **Zag.js 1.48 (21):** `accordion`, `alert-dialog`, `checkbox`, `collapsible`, `combobox`, `dialog`, `drawer`, `menu`, `number-input`, `pagination`, `pin-input`, `popover`, `progress`, `radio-group`, `select`, `slider`, `switch`, `tabs`, `tags-input`, `toast`, `tooltip`
+- **Behavior-composed (1):** `command`
 
 ### Core Form & Presentation Primitives (13)
 
 `alert`, `avatar`, `badge`, `breadcrumb`, `button`, `card`, `empty-state`, `field`, `input` (`Input` + `Textarea`), `kbd`, `separator`, `skeleton`, `spinner`.
+
+## Theme Presets
+
+Neutral light and dark OKLCH tokens ship by default (`.dark` or `[data-ui-mode="dark"]`). Import `@superslate/ui/themes.css` and set `data-ui-theme="cobalt"` or `data-ui-theme="stone"` on `<html>`.
 
 ## Development
 

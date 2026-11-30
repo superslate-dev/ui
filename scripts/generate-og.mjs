@@ -324,24 +324,25 @@ const html = `<!doctype html>
     <div class="left">
       <div class="brand">${contractMarkSvg}<strong>superslate</strong><span>/ ui</span></div>
       <div class="hero">
-        <div class="spec">@SUPERSLATE/UI · OPEN SOURCE</div>
-        <h1>Zag.js primitives.<br />Plain CSS Modules.</h1>
-        <p class="desc">26 accessible React 19 components powered by state machines and OKLCH semantic tokens. Zero Tailwind required.</p>
+        <div class="spec">@SUPERSLATE/UI · AGENT-READY OPEN SOURCE</div>
+        <h1>Zag.js primitives.<br />Agent Bridge built in.</h1>
+        <p class="desc">35 accessible React 19 components, composable headless behaviors, and a WebMCP Agent Bridge with OKLCH tokens. Zero Tailwind required.</p>
         <div class="tags">
+          <span class="tag">Agent Bridge + WebMCP</span>
           <span class="tag">npm + CLI</span>
-          <span class="tag">OKLCH Tokens</span>
+          <span class="tag">OKLCH</span>
           <span class="tag">MIT</span>
         </div>
       </div>
       <div class="foot">
         <span>superslate.dev/ui</span>
-        <span class="foot-cmd"><span>$</span>npx @superslate/ui init</span>
+        <span class="foot-cmd"><span>$</span>npx @superslate/ui init --with-agent</span>
       </div>
     </div>
     <div class="right">
       <div class="panel-head">
         <span>PRIMITIVES · ZAG.JS 1.48</span>
-        <span class="live"><span class="dot"></span>26 COMPONENTS</span>
+        <span class="live"><span class="dot"></span>35 COMPONENTS</span>
       </div>
       <div class="board">
         <div class="card">
@@ -350,23 +351,23 @@ const html = `<!doctype html>
               <div class="card-title">Workspace deployment</div>
               <div class="card-sub">CSS Modules · Zero Tailwind</div>
             </div>
-            <span class="badge"><span class="badge-dot"></span>Accessible</span>
+            <span class="badge"><span class="badge-dot"></span>WebMCP Ready</span>
           </div>
           <div class="tabs">
-            <span class="tab active">Source CLI</span>
-            <span class="tab">npm Package</span>
-            <span class="tab">Tokens</span>
+            <span class="tab active">Agent Bridge</span>
+            <span class="tab">Source CLI</span>
+            <span class="tab">npm</span>
           </div>
           <div class="input">
-            <span>npx @superslate/ui add dialog</span>
-            <span class="kbd">⌘C</span>
+            <span>npx skills add superslate-dev/ui</span>
+            <span class="kbd">⌘K</span>
           </div>
           <div class="switch-row">
-            <span>Strict keyboard &amp; ARIA contracts</span>
+            <span>snapshot() · query() · act()</span>
             <span class="track"><span class="thumb"></span></span>
           </div>
           <div class="btn-row">
-            <span class="btn outline">Inspect JSON</span>
+            <span class="btn outline">llms.txt</span>
             <span class="btn primary">Copy Source</span>
           </div>
         </div>

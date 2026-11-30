@@ -1,4 +1,5 @@
 import * as React from 'react'
+import {useAgentControl} from '../../utils/agent-registry'
 import {cn} from '../../utils/cn'
 import {
   AlertCircleIcon,
@@ -39,8 +40,36 @@ export function Alert({
   ...props
 }: AlertProps) {
   const Icon = VARIANT_ICON[variant]
+  const rootRef = React.useRef<HTMLDivElement | null>(null)
+
+  useAgentControl({
+    component: 'alert',
+    elementRef: rootRef,
+    isShown: () => Boolean(onClose),
+    getLabel: () => (typeof title === 'string' ? title : closeLabel),
+    getState: () => ({variant}),
+    getText: () =>
+      [
+        typeof title === 'string' ? title : '',
+        typeof description === 'string' ? description : '',
+      ].filter(Boolean),
+    actions: onClose
+      ? {
+          dismiss: () => {
+            onClose()
+            return true
+          },
+          close: () => {
+            onClose()
+            return true
+          },
+        }
+      : {},
+  })
+
   return (
     <div
+      ref={rootRef}
       role="alert"
       data-ss-ui="alert"
       data-variant={variant}

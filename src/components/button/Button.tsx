@@ -1,4 +1,5 @@
 import * as React from 'react'
+import {mergeRefs, useAgentControl, useIsOwnedTrigger} from '../../utils/agent-registry'
 import {cn} from '../../utils/cn'
 import classes from './button.module.css'
 
@@ -40,9 +41,27 @@ export function Button({
   ...props
 }: ButtonProps) {
   const isDisabled = Boolean(disabled || isLoading)
+  const internalRef = React.useRef<HTMLButtonElement | null>(null)
+  const isOwnedTrigger = useIsOwnedTrigger()
+
+  useAgentControl({
+    component: 'button',
+    elementRef: internalRef,
+    isShown: () => !isOwnedTrigger,
+    isDisabled: () => isDisabled,
+    getState: () => ({
+      ...(isLoading ? {pending: true} : {}),
+    }),
+    actions: {
+      press: () => {
+        internalRef.current?.click()
+      },
+    },
+  })
+
   return (
     <button
-      ref={ref}
+      ref={mergeRefs(internalRef, ref)}
       type={type}
       disabled={isDisabled}
       aria-busy={isLoading || undefined}

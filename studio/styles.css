@@ -900,8 +900,61 @@ body {
   color: var(--ss-ink);
 }
 
+.studio-agent-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.studio-agent-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.studio-agent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 14px 16px;
+  background: var(--ss-surface);
+}
+
+.studio-agent-status {
+  padding: 10px 16px;
+  background: var(--ss-sunken);
+  border-top: 1px solid var(--ss-hairline);
+  font-family: var(--ss-font-mono);
+  font-size: 0.76rem;
+  color: var(--ss-primary);
+}
+
+.studio-confirm-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  border: 1px solid color-mix(in oklch, var(--destructive) 55%, transparent);
+  border-radius: var(--ss-radius-panel);
+  background: color-mix(in oklch, var(--destructive) 12%, var(--ss-surface));
+}
+
+.studio-history-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border: 1px solid var(--ss-hairline);
+  border-radius: var(--ss-radius-control);
+  background: var(--ss-surface);
+}
+
 @media (max-width: 960px) {
-  .studio-workbench {
+  .studio-workbench,
+  .studio-agent-split {
     grid-template-columns: minmax(0, 1fr);
   }
   .studio-sidebar {

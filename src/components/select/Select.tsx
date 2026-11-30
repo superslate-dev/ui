@@ -1,6 +1,11 @@
 import * as React from 'react'
 import * as select from '@zag-js/select'
 import {Portal, normalizeProps, useMachine} from '@zag-js/react'
+import {
+  createChangeDetails,
+  useAgentControl,
+  type ChangeDetails,
+} from '../../utils/agent-registry'
 import {cn} from '../../utils/cn'
 import {CheckIcon, ChevronsUpDownIcon} from '../../utils/icons'
 import {useFieldContext} from '../field/Field'
@@ -18,6 +23,7 @@ const SelectContext = React.createContext<{
   api: SelectApi
   items: SelectOption[]
   invalid: boolean
+  triggerId?: string
 } | null>(null)
 
 function useSelectContext() {
@@ -30,15 +36,37 @@ export interface SelectRootProps<T extends SelectOption = SelectOption> {
   items: T[]
   value?: string[]
   defaultValue?: string[]
-  onValueChange?: (value: string[], items: T[]) => void
-  onOpenChange?: (open: boolean) => void
+  onValueChange?: (value: string[], items: T[], details: ChangeDetails) => void
+  onOpenChange?: (open: boolean, details: ChangeDetails) => void
   multiple?: boolean
   disabled?: boolean
   invalid?: boolean
   required?: boolean
   name?: string
+  'aria-label'?: string
   className?: string
   children: React.ReactNode
+}
+
+function resolveOptionValues<T extends SelectOption>(
+  items: T[],
+  input: unknown,
+  multiple: boolean,
+): string[] | null {
+  const rawList = Array.isArray(input) ? input : [input]
+  const resolved: string[] = []
+  for (const raw of rawList) {
+    const str = String(raw ?? '').trim()
+    const lower = str.toLowerCase()
+    const found =
+      items.find(i => !i.disabled && i.value === str) ??
+      items.find(i => !i.disabled && i.label.toLowerCase() === lower) ??
+      items.find(i => !i.disabled && i.label.toLowerCase().includes(lower))
+    if (!found) return null
+    if (!resolved.includes(found.value)) resolved.push(found.value)
+  }
+  if (resolved.length === 0) return null
+  return multiple ? resolved : [resolved[0]!]
 }
 
 export function SelectRoot<T extends SelectOption = SelectOption>({
@@ -52,6 +80,7 @@ export function SelectRoot<T extends SelectOption = SelectOption>({
   invalid,
   required,
   name,
+  'aria-label': ariaLabel,
   className,
   children,
 }: SelectRootProps<T>) {
@@ -60,6 +89,10 @@ export function SelectRoot<T extends SelectOption = SelectOption>({
   const isDisabled = disabled ?? field?.disabled ?? false
   const isRequired = required ?? field?.required ?? false
   const isControlled = value !== undefined
+  const rootRef = React.useRef<HTMLDivElement | null>(null)
+  const apiRef = React.useRef<SelectApi | null>(null)
+  const prevValueRef = React.useRef<string[]>(value ?? defaultValue ?? [])
+  const revertingRef = React.useRef(false)
 
   const collection = React.useMemo(
     () =>
@@ -72,6 +105,55 @@ export function SelectRoot<T extends SelectOption = SelectOption>({
     [items],
   )
 
+  const agent = useAgentControl({
+    component: 'select',
+    elementRef: rootRef,
+    getLabel: () => ariaLabel,
+    isDisabled: () => isDisabled,
+    closed: true,
+    getState: () => ({
+      value: apiRef.current?.value ?? value ?? defaultValue ?? [],
+      open: apiRef.current?.open ?? false,
+      ...(multiple ? {multiple: true} : {}),
+      ...(isRequired ? {required: true} : {}),
+    }),
+    getItems: () =>
+      items.map(item => ({
+        value: item.value,
+        label: item.label,
+        disabled: item.disabled,
+      })),
+    actions: {
+      setValue: (next: unknown) => {
+        if (next === '' || next === null || (Array.isArray(next) && next.length === 0)) {
+          apiRef.current?.clearValue()
+          return true
+        }
+        const resolved = resolveOptionValues(items, next, multiple)
+        if (!resolved) return false
+        apiRef.current?.setValue(resolved)
+        return true
+      },
+      clear: () => {
+        apiRef.current?.clearValue()
+        return true
+      },
+      setOpen: (open: unknown) => {
+        if (typeof open !== 'boolean') return false
+        apiRef.current?.setOpen(open)
+        return true
+      },
+      open: () => {
+        apiRef.current?.setOpen(true)
+        return true
+      },
+      close: () => {
+        apiRef.current?.setOpen(false)
+        return true
+      },
+    },
+  })
+
   const service = useMachine(select.machine, {
     id: React.useId(),
     collection,
@@ -83,16 +165,47 @@ export function SelectRoot<T extends SelectOption = SelectOption>({
     required: isRequired,
     name,
     positioning: {sameWidth: true, offset: {mainAxis: 6}},
-    onValueChange: details => onValueChange?.(details.value, details.items as T[]),
-    onOpenChange: details => onOpenChange?.(details.open),
+    onValueChange: details => {
+      if (revertingRef.current) {
+        revertingRef.current = false
+        return
+      }
+      const prev = prevValueRef.current
+      const changeDetails = createChangeDetails()
+      onValueChange?.(details.value, details.items as T[], changeDetails)
+      if (changeDetails.isCanceled()) {
+        if (!isControlled) {
+          revertingRef.current = true
+          apiRef.current?.setValue(prev)
+        }
+        return
+      }
+      prevValueRef.current = details.value
+      agent.emit('value', details.value, prev, 'select')
+    },
+    onOpenChange: details => {
+      const changeDetails = createChangeDetails()
+      onOpenChange?.(details.open, changeDetails)
+      agent.emit('open', details.open, !details.open, 'open-change')
+    },
   })
   const api = select.connect(service, normalizeProps)
-  const ctx = React.useMemo(() => ({api, items, invalid: isInvalid}), [api, items, isInvalid])
+  apiRef.current = api
+  if (isControlled && value !== undefined) {
+    prevValueRef.current = value
+  }
+
+  const ctx = React.useMemo(
+    () => ({api, items, invalid: isInvalid, triggerId: field?.id}),
+    [api, items, isInvalid, field?.id],
+  )
 
   return (
     <SelectContext.Provider value={ctx}>
       <div
+        ref={rootRef}
         {...api.getRootProps()}
+        aria-label={ariaLabel}
         data-ss-ui="select"
         className={cn(classes.root, className)}
       >
@@ -112,11 +225,12 @@ export function SelectTrigger({
   children,
   ...props
 }: SelectTriggerProps) {
-  const {api, invalid} = useSelectContext()
+  const {api, invalid, triggerId} = useSelectContext()
   return (
     <div {...api.getControlProps()} className={classes.control}>
       <button
         {...api.getTriggerProps()}
+        id={props.id ?? triggerId}
         type="button"
         data-placeholder-shown={api.valueAsString ? undefined : ''}
         aria-invalid={invalid || undefined}
@@ -172,17 +286,18 @@ export interface SelectItemProps extends React.HTMLAttributes<HTMLDivElement> {
 
 export function SelectItem({item, className, children, ...props}: SelectItemProps) {
   const {api} = useSelectContext()
-  const isSelected = api.value.includes(item.value)
   return (
-    <div {...api.getItemProps({item})} className={cn(classes.item, className)} {...props}>
+    <div
+      {...api.getItemProps({item})}
+      className={cn(classes.item, className)}
+      {...props}
+    >
       <span {...api.getItemTextProps({item})} className={classes.itemText}>
         {children ?? item.label}
       </span>
-      {isSelected && (
-        <span {...api.getItemIndicatorProps({item})} className={classes.indicator}>
-          <CheckIcon size={14} strokeWidth={2.5} />
-        </span>
-      )}
+      <span {...api.getItemIndicatorProps({item})} className={classes.indicator}>
+        <CheckIcon size={14} />
+      </span>
     </div>
   )
 }

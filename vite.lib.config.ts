@@ -14,9 +14,14 @@ export default defineConfig({
     emptyOutDir: false,
     cssCodeSplit: false,
     lib: {
-      entry: resolve(import.meta.dirname, 'src/index.ts'),
+      entry: {
+        index: resolve(import.meta.dirname, 'src/index.ts'),
+        agent: resolve(import.meta.dirname, 'src/agent.ts'),
+        behaviors: resolve(import.meta.dirname, 'src/behaviors.ts'),
+        testing: resolve(import.meta.dirname, 'src/testing.ts'),
+      },
       formats: ['es', 'cjs'],
-      fileName: format => (format === 'es' ? 'index.js' : 'index.cjs'),
+      fileName: (format, entryName) => (format === 'es' ? `${entryName}.js` : `${entryName}.cjs`),
       cssFileName: 'components',
     },
     rollupOptions: {

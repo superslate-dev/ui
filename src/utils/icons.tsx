@@ -70,3 +70,15 @@ export const AlertCircleIcon = createIcon(
     <path d="m9 9 6 6" />
   </>,
 )
+export const SearchIcon = createIcon(
+  <>
+    <circle cx="11" cy="11" r="8" />
+    <path d="m21 21-4.3-4.3" />
+  </>,
+)
+export const PlusIcon = createIcon(
+  <>
+    <path d="M5 12h14" />
+    <path d="M12 5v14" />
+  </>,
+)

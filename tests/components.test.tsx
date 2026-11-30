@@ -15,6 +15,9 @@ import {
   CardHeader,
   CardTitle,
   Checkbox,
+  Collapsible,
+  Combobox,
+  Command,
   Dialog,
   Drawer,
   EmptyState,
@@ -22,14 +25,20 @@ import {
   Input,
   Kbd,
   Menu,
+  NumberInput,
   Pagination,
+  PinInput,
   Popover,
+  Progress,
+  RadioGroup,
   Select,
   Separator,
   Skeleton,
+  Slider,
   Spinner,
   Switch,
   Tabs,
+  TagsInput,
   Textarea,
   Toaster,
   Tooltip,
@@ -300,5 +309,49 @@ describe('@superslate/ui SSR and ARIA contracts', () => {
     const store = createToaster({placement: 'bottom-end'})
     const html = renderToStaticMarkup(<Toaster store={store} />)
     expect(html).toContain('data-ss-ui="toaster"')
+  })
+
+  test('Collapsible, Combobox, Command, NumberInput, PinInput, Progress, RadioGroup, Slider, and TagsInput render clean SSR ARIA markup', () => {
+    const html = renderToStaticMarkup(
+      <div>
+        <Collapsible.Root defaultOpen>
+          <Collapsible.Trigger>More details</Collapsible.Trigger>
+          <Collapsible.Content>Expanded panel</Collapsible.Content>
+        </Collapsible.Root>
+        <Combobox
+          aria-label="Framework"
+          items={[{label: 'React', value: 'react'}]}
+          defaultValue={['react']}
+        />
+        <Command
+          label="Quick actions"
+          items={[{value: 'deploy', label: 'Deploy', group: 'Ops'}]}
+        />
+        <NumberInput aria-label="Seats" defaultValue="4" min={1} max={20} />
+        <PinInput label="OTP code" length={4} defaultValue={['1', '2', '3', '4']} />
+        <Progress label="Build" value={72} showValue />
+        <RadioGroup
+          label="Plan"
+          defaultValue="pro"
+          items={[
+            {value: 'free', label: 'Free'},
+            {value: 'pro', label: 'Pro'},
+          ]}
+        />
+        <Slider label="Concurrency" defaultValue={[8]} min={1} max={16} />
+        <TagsInput label="Tags" defaultValue={['edge', 'oss']} />
+      </div>,
+    )
+    expect(html).toContain('data-ss-ui="collapsible"')
+    expect(html).toContain('Expanded panel')
+    expect(html).toContain('data-ss-ui="combobox"')
+    expect(html).toContain('data-ss-ui="command"')
+    expect(html).toContain('role="listbox"')
+    expect(html).toContain('data-ss-ui="number-input"')
+    expect(html).toContain('data-ss-ui="pin-input"')
+    expect(html).toContain('data-ss-ui="progress"')
+    expect(html).toContain('data-ss-ui="radio-group"')
+    expect(html).toContain('data-ss-ui="slider"')
+    expect(html).toContain('data-ss-ui="tags-input"')
   })
 })

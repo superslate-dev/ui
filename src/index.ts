@@ -1,6 +1,20 @@
 export {cn} from './utils/cn'
 
 export {
+  getChangeSource,
+  useAgentControl,
+  type AgentButtonTarget,
+  type AgentControlConfig,
+  type AgentControlHandle,
+  type AgentOptionItem,
+  type AgentRevealConfig,
+  type AgentRevealSection,
+  type ChangeDetails,
+  type ChangeSource,
+  type ObservedChange,
+} from './utils/agent-registry'
+
+export {
   Accordion,
   AccordionContent,
   AccordionItem,
@@ -87,6 +101,27 @@ export {
 } from './components/checkbox/Checkbox'
 
 export {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleRoot,
+  CollapsibleTrigger,
+  type CollapsibleRootProps,
+  type CollapsibleTriggerProps,
+} from './components/collapsible/Collapsible'
+
+export {
+  Combobox,
+  type ComboboxOption,
+  type ComboboxProps,
+} from './components/combobox/Combobox'
+
+export {
+  Command,
+  type CommandItem,
+  type CommandProps,
+} from './components/command/Command'
+
+export {
   Dialog,
   DialogBody,
   DialogClose,
@@ -157,11 +192,16 @@ export {
   MenuTrigger,
   type MenuGroupProps,
   type MenuItemProps,
+  type MenuPlacement,
   type MenuRootProps,
   type MenuTriggerProps,
 } from './components/menu/Menu'
 
+export {NumberInput, type NumberInputProps} from './components/number-input/NumberInput'
+
 export {Pagination, type PaginationProps} from './components/pagination/Pagination'
+
+export {PinInput, type PinInputProps} from './components/pin-input/PinInput'
 
 export {
   Popover,
@@ -180,6 +220,18 @@ export {
 } from './components/popover/Popover'
 
 export {
+  Progress,
+  type ProgressProps,
+  type ProgressVariant,
+} from './components/progress/Progress'
+
+export {
+  RadioGroup,
+  type RadioGroupOption,
+  type RadioGroupProps,
+} from './components/radio-group/RadioGroup'
+
+export {
   Select,
   SelectContent,
   SelectItem,
@@ -194,6 +246,8 @@ export {
 export {Separator, type SeparatorProps} from './components/separator/Separator'
 
 export {Skeleton, type SkeletonProps} from './components/skeleton/Skeleton'
+
+export {Slider, type SliderProps} from './components/slider/Slider'
 
 export {Spinner, type SpinnerProps, type SpinnerSize} from './components/spinner/Spinner'
 
@@ -210,6 +264,8 @@ export {
   type TabsTriggerProps,
   type TabsVariant,
 } from './components/tabs/Tabs'
+
+export {TagsInput, type TagsInputProps} from './components/tags-input/TagsInput'
 
 export {
   Toaster,

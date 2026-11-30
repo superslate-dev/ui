@@ -2,6 +2,7 @@ node_modules/
 dist/
 dist-studio/
 studio/public/r/
+studio/public/docs/
 studio/generated/
 .wrangler/
 .DS_Store

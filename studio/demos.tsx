@@ -15,6 +15,9 @@ import {
   CardHeader,
   CardTitle,
   Checkbox,
+  Collapsible,
+  Combobox,
+  Command,
   Dialog,
   Drawer,
   EmptyState,
@@ -22,14 +25,20 @@ import {
   Input,
   Kbd,
   Menu,
+  NumberInput,
   Pagination,
+  PinInput,
   Popover,
+  Progress,
+  RadioGroup,
   Select,
   Separator,
   Skeleton,
+  Slider,
   Spinner,
   Switch,
   Tabs,
+  TagsInput,
   Textarea,
   Tooltip,
   toaster,
@@ -657,6 +666,160 @@ function TooltipDemo() {
   )
 }
 
+function CollapsibleDemo() {
+  return (
+    <div className="studio-demo-stack" style={{maxWidth: 380}}>
+      <Collapsible.Root defaultOpen>
+        <Collapsible.Trigger>Edge runtime bindings (3)</Collapsible.Trigger>
+        <Collapsible.Content>
+          <div style={{display: 'grid', gap: 6}}>
+            <Badge variant="outline">DB · Postgres 17</Badge>
+            <Badge variant="outline">R2 · uploads-prod</Badge>
+            <Badge variant="outline">KV · session-cache</Badge>
+          </div>
+        </Collapsible.Content>
+      </Collapsible.Root>
+    </div>
+  )
+}
+
+const RUNTIME_ITEMS = [
+  {label: 'Cloudflare Workers', value: 'workers'},
+  {label: 'Bun Standalone Binary', value: 'bun'},
+  {label: 'Node.js 22 LTS', value: 'node'},
+  {label: 'Deno Deploy', value: 'deno'},
+  {label: 'AWS Lambda', value: 'lambda'},
+]
+
+function ComboboxDemo() {
+  const [value, setValue] = React.useState<string[]>(['workers'])
+  return (
+    <div className="studio-demo-stack" style={{maxWidth: 340}}>
+      <Field.Root>
+        <Field.Label>Deployment target</Field.Label>
+        <Combobox items={RUNTIME_ITEMS} value={value} onValueChange={v => setValue(v)} />
+        <Field.Description>Selected: {value.join(', ') || 'none'}</Field.Description>
+      </Field.Root>
+    </div>
+  )
+}
+
+function CommandDemo() {
+  const [last, setLast] = React.useState('None')
+  return (
+    <div className="studio-demo-stack" style={{maxWidth: 420}}>
+      <Command
+        label="Workspace commands"
+        items={[
+          {value: 'deploy', label: 'Deploy to production', group: 'Actions', keywords: ['ship', 'publish'], shortcut: '⌘⇧D'},
+          {value: 'rotate', label: 'Rotate API key', group: 'Actions', keywords: ['secret', 'token']},
+          {value: 'tokens', label: 'Open OKLCH token inspector', group: 'Navigation', shortcut: 'G T'},
+          {value: 'agent', label: 'Inspect WebMCP agent bridge', group: 'Navigation', keywords: ['ai', 'mcp']},
+        ]}
+        onSelect={item => setLast(item.label)}
+      />
+      <span className="studio-demo-note">Last command: {last}</span>
+    </div>
+  )
+}
+
+function NumberInputDemo() {
+  const [seats, setSeats] = React.useState('8')
+  return (
+    <div className="studio-demo-stack" style={{maxWidth: 260}}>
+      <Field.Root>
+        <Field.Label>Workspace seats</Field.Label>
+        <NumberInput value={seats} min={1} max={100} step={1} onValueChange={v => setSeats(v)} />
+        <Field.Description>Bounded 1–100 with stepper triggers.</Field.Description>
+      </Field.Root>
+    </div>
+  )
+}
+
+function PinInputDemo() {
+  const [code, setCode] = React.useState('')
+  return (
+    <div className="studio-demo-box">
+      <PinInput
+        label="One-time verification code"
+        length={6}
+        onValueChange={(_v, str) => setCode(str)}
+      />
+      <span className="studio-demo-note">
+        Entered: {code || 'waiting…'} (auto-redacted in agent snapshots)
+      </span>
+    </div>
+  )
+}
+
+function ProgressDemo() {
+  const [val, setVal] = React.useState(68)
+  return (
+    <div className="studio-demo-stack" style={{maxWidth: 380}}>
+      <Progress label="Build pipeline" value={val} showValue />
+      <Progress label="Storage quota" value={91} variant="warning" showValue size="sm" />
+      <Progress label="Syncing edge cache" value={null} variant="success" />
+      <div className="studio-demo-row" style={{justifyContent: 'flex-start'}}>
+        <Button size="sm" variant="outline" onClick={() => setVal(v => Math.max(0, v - 15))}>
+          -15%
+        </Button>
+        <Button size="sm" variant="outline" onClick={() => setVal(v => Math.min(100, v + 15))}>
+          +15%
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+function RadioGroupDemo() {
+  const [tier, setTier] = React.useState('pro')
+  return (
+    <div className="studio-demo-stack" style={{maxWidth: 360}}>
+      <RadioGroup
+        label="Billing plan"
+        value={tier}
+        onValueChange={setTier}
+        items={[
+          {value: 'starter', label: 'Starter', description: 'Up to 3 team seats and community support.'},
+          {value: 'pro', label: 'Pro', description: 'Unlimited seats, audit logs, and priority deploys.'},
+          {value: 'enterprise', label: 'Enterprise', description: 'Dedicated VPC, SAML SSO, and custom SLAs.'},
+        ]}
+      />
+    </div>
+  )
+}
+
+function SliderDemo() {
+  const [val, setVal] = React.useState([6])
+  return (
+    <div className="studio-demo-stack" style={{maxWidth: 360}}>
+      <Slider
+        label="Worker concurrency"
+        min={1}
+        max={16}
+        step={1}
+        value={val}
+        onValueChange={setVal}
+        formatValue={v => `${v[0]} workers`}
+      />
+    </div>
+  )
+}
+
+function TagsInputDemo() {
+  const [tags, setTags] = React.useState(['react-19', 'zag-js', 'webmcp'])
+  return (
+    <div className="studio-demo-stack" style={{maxWidth: 380}}>
+      <TagsInput
+        label="Release keywords"
+        value={tags}
+        onValueChange={setTags}
+        placeholder="Type and press Enter…"
+      />
+    </div>
+  )
+}
+
 export const COMPONENT_DEMOS: Record<string, ComponentDemoSpec> = {
   accordion: {
     render: () => <AccordionDemo />,
@@ -914,5 +1077,73 @@ const items = [{label: 'US East', value: 'us-east'}, {label: 'AP South', value: 
   <Tooltip.Trigger asChild><Button variant="outline">Hover</Button></Tooltip.Trigger>
   <Tooltip.Content>Powered by @zag-js/tooltip</Tooltip.Content>
 </Tooltip.Root>`,
+  },
+  collapsible: {
+    render: () => <CollapsibleDemo />,
+    usage: `import {Collapsible} from '@superslate/ui'
+
+<Collapsible.Root defaultOpen>
+  <Collapsible.Trigger>Edge runtime bindings</Collapsible.Trigger>
+  <Collapsible.Content>DB, R2, and KV bindings.</Collapsible.Content>
+</Collapsible.Root>`,
+  },
+  combobox: {
+    render: () => <ComboboxDemo />,
+    usage: `import {Combobox} from '@superslate/ui'
+
+<Combobox
+  items={[{label: 'Cloudflare Workers', value: 'workers'}, {label: 'Bun', value: 'bun'}]}
+  defaultValue={['workers']}
+/>`,
+  },
+  command: {
+    render: () => <CommandDemo />,
+    usage: `import {Command} from '@superslate/ui'
+
+<Command
+  label="Workspace commands"
+  items={[{value: 'deploy', label: 'Deploy to production', keywords: ['ship']}]}
+  onSelect={item => console.log(item.value)}
+/>`,
+  },
+  'number-input': {
+    render: () => <NumberInputDemo />,
+    usage: `import {NumberInput} from '@superslate/ui'
+
+<NumberInput defaultValue="8" min={1} max={100} />`,
+  },
+  'pin-input': {
+    render: () => <PinInputDemo />,
+    usage: `import {PinInput} from '@superslate/ui'
+
+<PinInput label="Verification code" length={6} onValueComplete={(_v, code) => console.log(code)} />`,
+  },
+  progress: {
+    render: () => <ProgressDemo />,
+    usage: `import {Progress} from '@superslate/ui'
+
+<Progress label="Build pipeline" value={68} showValue />`,
+  },
+  'radio-group': {
+    render: () => <RadioGroupDemo />,
+    usage: `import {RadioGroup} from '@superslate/ui'
+
+<RadioGroup
+  label="Billing plan"
+  defaultValue="pro"
+  items={[{value: 'starter', label: 'Starter'}, {value: 'pro', label: 'Pro'}]}
+/>`,
+  },
+  slider: {
+    render: () => <SliderDemo />,
+    usage: `import {Slider} from '@superslate/ui'
+
+<Slider label="Worker concurrency" min={1} max={16} defaultValue={[6]} />`,
+  },
+  'tags-input': {
+    render: () => <TagsInputDemo />,
+    usage: `import {TagsInput} from '@superslate/ui'
+
+<TagsInput label="Release keywords" defaultValue={['react-19', 'webmcp']} />`,
   },
 }

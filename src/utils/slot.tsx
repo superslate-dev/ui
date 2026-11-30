@@ -1,4 +1,5 @@
 import * as React from 'react'
+import {mergeRefs} from './agent-registry'
 import {cn} from './cn'
 
 type AnyProps = Record<string, unknown>
@@ -26,6 +27,8 @@ export function mergeElementProps(slotProps: AnyProps, childProps: AnyProps): An
         ...(typeof a === 'object' && a !== null ? (a as React.CSSProperties) : {}),
         ...(typeof b === 'object' && b !== null ? (b as React.CSSProperties) : {}),
       }
+    } else if (key === 'ref' && a && b) {
+      merged.ref = mergeRefs(a as React.Ref<unknown>, b as React.Ref<unknown>)
     } else if (/^on[A-Z]/.test(key) && typeof a === 'function' && typeof b === 'function') {
       merged[key] = composeEventHandlers(b, a)
     }
@@ -34,6 +37,7 @@ export function mergeElementProps(slotProps: AnyProps, childProps: AnyProps): An
 }
 
 export interface SlotProps extends React.HTMLAttributes<HTMLElement> {
+  ref?: React.Ref<HTMLElement>
   children: React.ReactNode
 }
 
