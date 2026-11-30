@@ -4,9 +4,10 @@ import registryData from './generated/registry.json'
 import {AgentPlayground} from './agent-playground'
 import {BlocksShowcase} from './blocks'
 import {COMPONENT_DEMOS} from './demos'
+import {DocsView} from './docs-view'
 import {TokensView, type UiColorMode, type UiThemePreset} from './tokens-view'
 
-type StudioView = 'components' | 'agent' | 'blocks' | 'tokens'
+type StudioView = 'components' | 'docs' | 'agent' | 'blocks' | 'tokens'
 type CodeTab = 'cli' | 'npm' | 'tsx' | 'css'
 type InstallMode = 'cli' | 'npm' | 'skill'
 
@@ -56,19 +57,24 @@ function ContractMark() {
   )
 }
 
-function parseHash(): {view: StudioView; component: string} {
+function parseHash(): {view: StudioView; component: string; docSlug: string} {
   const hash = window.location.hash.replace(/^#/, '').trim()
-  if (hash === 'agent') return {view: 'agent', component: 'dialog'}
-  if (hash === 'blocks') return {view: 'blocks', component: 'dialog'}
-  if (hash === 'tokens') return {view: 'tokens', component: 'dialog'}
-  if (ITEMS.some(item => item.name === hash)) return {view: 'components', component: hash}
-  return {view: 'components', component: 'dialog'}
+  if (hash === 'docs' || hash.startsWith('docs/')) {
+    const slug = hash.startsWith('docs/') ? hash.slice(5) : 'introduction'
+    return {view: 'docs', component: 'dialog', docSlug: slug || 'introduction'}
+  }
+  if (hash === 'agent') return {view: 'agent', component: 'dialog', docSlug: 'introduction'}
+  if (hash === 'blocks') return {view: 'blocks', component: 'dialog', docSlug: 'introduction'}
+  if (hash === 'tokens') return {view: 'tokens', component: 'dialog', docSlug: 'introduction'}
+  if (ITEMS.some(item => item.name === hash)) return {view: 'components', component: hash, docSlug: 'introduction'}
+  return {view: 'components', component: 'dialog', docSlug: 'introduction'}
 }
 
 export function App() {
   const initial = React.useMemo(() => parseHash(), [])
   const [view, setView] = React.useState<StudioView>(initial.view)
   const [selectedName, setSelectedName] = React.useState<string>(initial.component)
+  const [docSlug, setDocSlug] = React.useState<string>(initial.docSlug)
   const [query, setQuery] = React.useState('')
   const [studioTheme, setStudioTheme] = React.useState<'dark' | 'light'>('dark')
   const [uiMode, setUiMode] = React.useState<UiColorMode>('dark')
@@ -88,11 +94,16 @@ export function App() {
   }, [studioTheme, uiMode, uiPreset, radius])
 
   React.useEffect(() => {
-    const nextHash = view === 'components' ? `#${selectedName}` : `#${view}`
+    const nextHash =
+      view === 'components'
+        ? `#${selectedName}`
+        : view === 'docs'
+          ? `#docs/${docSlug}`
+          : `#${view}`
     if (window.location.hash !== nextHash) {
       window.history.replaceState(null, '', nextHash)
     }
-  }, [view, selectedName])
+  }, [view, selectedName, docSlug])
 
   const copyText = (id: string, text: string) => {
     void navigator.clipboard.writeText(text)
@@ -148,6 +159,7 @@ export function App() {
 
           <nav className="studio-nav" aria-label="Studio views">
             {([
+              {id: 'docs', label: 'Docs'},
               {id: 'components', label: `Components (${ITEMS.length})`},
               {id: 'agent', label: 'Agent Bridge'},
               {id: 'blocks', label: 'SaaS Blocks'},
@@ -230,8 +242,10 @@ export function App() {
                   className={`studio-cmd ${copiedId === 'hero' ? 'copied' : ''}`}
                   onClick={() => copyText('hero', heroCommand)}
                 >
-                  <span className="studio-cmd-prompt">$</span>
-                  <span>{heroCommand}</span>
+                  <span className="studio-cmd-main">
+                    <span className="studio-cmd-prompt">$</span>
+                    <span className="studio-cmd-text">{heroCommand}</span>
+                  </span>
                   <span className="studio-cmd-status">{copiedId === 'hero' ? 'Copied' : 'Copy'}</span>
                 </button>
               </div>
@@ -439,6 +453,20 @@ export function App() {
                   </section>
                 </div>
               </div>
+            )}
+
+            {view === 'docs' && (
+              <DocsView
+                version={registryData.version}
+                items={ITEMS}
+                activeSlug={docSlug}
+                onSelectSlug={slug => setDocSlug(slug)}
+                onOpenComponent={name => {
+                  setSelectedName(name)
+                  setView('components')
+                }}
+                onOpenAgentPlayground={() => setView('agent')}
+              />
             )}
 
             {view === 'agent' && <AgentPlayground />}
