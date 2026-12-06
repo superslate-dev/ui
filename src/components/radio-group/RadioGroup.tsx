@@ -4,6 +4,7 @@ import {normalizeProps, useMachine} from '@zag-js/react'
 import {
   createChangeDetails,
   useAgentControl,
+  useIsomorphicLayoutEffect,
   type ChangeDetails,
 } from '../../utils/agent-registry'
 import {cn} from '../../utils/cn'
@@ -108,8 +109,10 @@ export function RadioGroup({
     },
   })
   const api = radioGroup.connect(service, normalizeProps)
-  apiRef.current = api
-  if (isControlled && value !== undefined) prevValueRef.current = value
+  useIsomorphicLayoutEffect(() => {
+    apiRef.current = api
+    if (isControlled && value !== undefined) prevValueRef.current = value
+  })
 
   return (
     <div

@@ -22,7 +22,7 @@ export {
   AccordionTrigger,
   type AccordionItemProps,
   type AccordionRootProps,
-} from './components/accordion/Accordion'
+} from './components/accordion'
 
 export {
   Alert,
@@ -46,7 +46,7 @@ export {
   type AlertDialogActionProps,
   type AlertDialogRootProps,
   type AlertDialogTriggerProps,
-} from './components/alert-dialog/AlertDialog'
+} from './components/alert-dialog'
 
 export {
   Avatar,
@@ -71,15 +71,15 @@ export {
   BreadcrumbPage,
   BreadcrumbRoot,
   BreadcrumbSeparator,
-} from './components/breadcrumb/Breadcrumb'
+} from './components/breadcrumb'
+
+export {Button, type ButtonProps} from './components/button/Button'
 
 export {
-  Button,
   buttonClassName,
-  type ButtonProps,
   type ButtonSize,
   type ButtonVariant,
-} from './components/button/Button'
+} from './components/button/button-class-name'
 
 export {
   Card,
@@ -107,7 +107,7 @@ export {
   CollapsibleTrigger,
   type CollapsibleRootProps,
   type CollapsibleTriggerProps,
-} from './components/collapsible/Collapsible'
+} from './components/collapsible'
 
 export {
   Combobox,
@@ -137,7 +137,7 @@ export {
   type DialogRootProps,
   type DialogSize,
   type DialogTriggerProps,
-} from './components/dialog/Dialog'
+} from './components/dialog'
 
 export {
   Drawer,
@@ -156,7 +156,7 @@ export {
   type DrawerSide,
   type DrawerSize,
   type DrawerTriggerProps,
-} from './components/drawer/Drawer'
+} from './components/drawer'
 
 export {EmptyState, type EmptyStateProps} from './components/empty-state/EmptyState'
 
@@ -170,7 +170,7 @@ export {
   type FieldContextValue,
   type FieldLabelProps,
   type FieldRootProps,
-} from './components/field/Field'
+} from './components/field'
 
 export {
   Input,
@@ -195,7 +195,7 @@ export {
   type MenuPlacement,
   type MenuRootProps,
   type MenuTriggerProps,
-} from './components/menu/Menu'
+} from './components/menu'
 
 export {NumberInput, type NumberInputProps} from './components/number-input/NumberInput'
 
@@ -217,7 +217,7 @@ export {
   type PopoverPlacement,
   type PopoverRootProps,
   type PopoverTriggerProps,
-} from './components/popover/Popover'
+} from './components/popover'
 
 export {
   Progress,
@@ -241,7 +241,7 @@ export {
   type SelectOption,
   type SelectRootProps,
   type SelectTriggerProps,
-} from './components/select/Select'
+} from './components/select'
 
 export {Separator, type SeparatorProps} from './components/separator/Separator'
 
@@ -263,21 +263,24 @@ export {
   type TabsRootProps,
   type TabsTriggerProps,
   type TabsVariant,
-} from './components/tabs/Tabs'
+} from './components/tabs'
 
 export {TagsInput, type TagsInputProps} from './components/tags-input/TagsInput'
 
 export {
   Toaster,
-  createToaster,
-  toaster,
   type ToastOptions,
   type ToastPlacement,
-  type ToastStore,
   type ToastType,
-  type ToasterOptions,
   type ToasterProps,
 } from './components/toast/Toast'
+
+export {
+  createToaster,
+  toaster,
+  type ToastStore,
+  type ToasterOptions,
+} from './components/toast/toaster'
 
 export {
   Tooltip,
@@ -288,4 +291,4 @@ export {
   type TooltipPlacement,
   type TooltipRootProps,
   type TooltipTriggerProps,
-} from './components/tooltip/Tooltip'
+} from './components/tooltip'

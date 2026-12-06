@@ -950,18 +950,6 @@ body {
   color: var(--ss-primary);
 }
 
-.studio-confirm-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-  padding: 14px 18px;
-  border: 1px solid color-mix(in oklch, var(--destructive) 55%, transparent);
-  border-radius: var(--ss-radius-panel);
-  background: color-mix(in oklch, var(--destructive) 12%, var(--ss-surface));
-}
-
 .studio-history-row {
   display: flex;
   align-items: center;

@@ -7,6 +7,7 @@ import {
   collectHeadingAndText,
   createChangeDetails,
   useAgentControl,
+  useIsomorphicLayoutEffect,
   type ChangeDetails,
 } from '../../utils/agent-registry'
 import {cn} from '../../utils/cn'
@@ -135,10 +136,10 @@ export function DrawerRoot({
     },
   })
   const api = dialog.connect(service, normalizeProps)
-  apiRef.current = api
-  if (isControlled && open !== undefined) {
-    prevOpenRef.current = open
-  }
+  useIsomorphicLayoutEffect(() => {
+    apiRef.current = api
+    if (isControlled && open !== undefined) prevOpenRef.current = open
+  })
 
   const ctx = React.useMemo(() => ({api, triggerRef, contentRef}), [api])
   return <DrawerContext.Provider value={ctx}>{children}</DrawerContext.Provider>
@@ -265,16 +266,4 @@ export function DrawerClose({asChild = false, children, ...props}: DrawerClosePr
       {children}
     </button>
   )
-}
-
-export const Drawer = {
-  Root: DrawerRoot,
-  Trigger: DrawerTrigger,
-  Content: DrawerContent,
-  Header: DrawerHeader,
-  Title: DrawerTitle,
-  Description: DrawerDescription,
-  Body: DrawerBody,
-  Footer: DrawerFooter,
-  Close: DrawerClose,
 }

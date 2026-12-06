@@ -5,6 +5,7 @@ import {Portal, normalizeProps, useMachine} from '@zag-js/react'
 import {
   createChangeDetails,
   useAgentControl,
+  useIsomorphicLayoutEffect,
   type ChangeDetails,
 } from '../../utils/agent-registry'
 import {cn} from '../../utils/cn'
@@ -87,7 +88,9 @@ export function TooltipRoot({
     onOpenChange: details => onOpenChange?.(details.open, createChangeDetails()),
   })
   const api = tooltip.connect(service, normalizeProps)
-  apiRef.current = api
+  useIsomorphicLayoutEffect(() => {
+    apiRef.current = api
+  })
   const ctx = React.useMemo(() => ({api, contentRef}), [api])
   return <TooltipContext.Provider value={ctx}>{children}</TooltipContext.Provider>
 }
@@ -145,10 +148,4 @@ export function TooltipContent({
       </div>
     </Portal>
   )
-}
-
-export const Tooltip = {
-  Root: TooltipRoot,
-  Trigger: TooltipTrigger,
-  Content: TooltipContent,
 }

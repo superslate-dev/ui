@@ -6,6 +6,7 @@ import {
   collectButtonsIn,
   createChangeDetails,
   useAgentControl,
+  useIsomorphicLayoutEffect,
   type ChangeDetails,
 } from '../../utils/agent-registry'
 import {cn} from '../../utils/cn'
@@ -141,10 +142,10 @@ export function MenuRoot({
     },
   })
   const api = menu.connect(service, normalizeProps)
-  apiRef.current = api
-  if (isControlled && open !== undefined) {
-    prevOpenRef.current = open
-  }
+  useIsomorphicLayoutEffect(() => {
+    apiRef.current = api
+    if (isControlled && open !== undefined) prevOpenRef.current = open
+  })
 
   const ctx = React.useMemo(() => ({api, triggerRef, contentRef}), [api])
   return <MenuContext.Provider value={ctx}>{children}</MenuContext.Provider>
@@ -227,6 +228,7 @@ export function MenuItem({
   const itemProps = api.getItemProps({value, disabled})
   return (
     <div
+      role="menuitem"
       {...itemProps}
       data-destructive={destructive || undefined}
       className={cn(classes.item, destructive && classes.destructive, className)}
@@ -270,13 +272,4 @@ export function MenuGroup({label, className, children, ...props}: MenuGroupProps
       {children}
     </div>
   )
-}
-
-export const Menu = {
-  Root: MenuRoot,
-  Trigger: MenuTrigger,
-  Content: MenuContent,
-  Item: MenuItem,
-  Separator: MenuSeparator,
-  Group: MenuGroup,
 }

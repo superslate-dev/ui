@@ -4,11 +4,12 @@ import {Portal, normalizeProps, useMachine} from '@zag-js/react'
 import {
   createChangeDetails,
   useAgentControl,
+  useIsomorphicLayoutEffect,
   type ChangeDetails,
 } from '../../utils/agent-registry'
 import {cn} from '../../utils/cn'
 import {CheckIcon, ChevronsUpDownIcon} from '../../utils/icons'
-import {useFieldContext} from '../field/Field'
+import {useFieldControl} from '../field/Field'
 import classes from './select.module.css'
 
 export interface SelectOption {
@@ -54,7 +55,7 @@ function resolveOptionValues<T extends SelectOption>(
   multiple: boolean,
 ): string[] | null {
   const rawList = Array.isArray(input) ? input : [input]
-  const resolved: string[] = []
+  const resolved = new Set<string>()
   for (const raw of rawList) {
     const str = String(raw ?? '').trim()
     const lower = str.toLowerCase()
@@ -63,10 +64,11 @@ function resolveOptionValues<T extends SelectOption>(
       items.find(i => !i.disabled && i.label.toLowerCase() === lower) ??
       items.find(i => !i.disabled && i.label.toLowerCase().includes(lower))
     if (!found) return null
-    if (!resolved.includes(found.value)) resolved.push(found.value)
+    resolved.add(found.value)
   }
-  if (resolved.length === 0) return null
-  return multiple ? resolved : [resolved[0]!]
+  const values = [...resolved]
+  if (values.length === 0) return null
+  return multiple ? values : [values[0]!]
 }
 
 export function SelectRoot<T extends SelectOption = SelectOption>({
@@ -84,10 +86,7 @@ export function SelectRoot<T extends SelectOption = SelectOption>({
   className,
   children,
 }: SelectRootProps<T>) {
-  const field = useFieldContext()
-  const isInvalid = invalid ?? field?.invalid ?? false
-  const isDisabled = disabled ?? field?.disabled ?? false
-  const isRequired = required ?? field?.required ?? false
+  const {field, isInvalid, isDisabled, isRequired} = useFieldControl({invalid, disabled, required})
   const isControlled = value !== undefined
   const rootRef = React.useRef<HTMLDivElement | null>(null)
   const apiRef = React.useRef<SelectApi | null>(null)
@@ -190,10 +189,10 @@ export function SelectRoot<T extends SelectOption = SelectOption>({
     },
   })
   const api = select.connect(service, normalizeProps)
-  apiRef.current = api
-  if (isControlled && value !== undefined) {
-    prevValueRef.current = value
-  }
+  useIsomorphicLayoutEffect(() => {
+    apiRef.current = api
+    if (isControlled && value !== undefined) prevValueRef.current = value
+  })
 
   const ctx = React.useMemo(
     () => ({api, items, invalid: isInvalid, triggerId: field?.id}),
@@ -300,11 +299,4 @@ export function SelectItem({item, className, children, ...props}: SelectItemProp
       </span>
     </div>
   )
-}
-
-export const Select = {
-  Root: SelectRoot,
-  Trigger: SelectTrigger,
-  Content: SelectContent,
-  Item: SelectItem,
 }

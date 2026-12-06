@@ -70,6 +70,485 @@ function parseHash(): {view: StudioView; component: string; docSlug: string} {
   return {view: 'components', component: 'dialog', docSlug: 'introduction'}
 }
 
+type CopyText = (id: string, text: string) => void
+
+const VIEW_TABS = [
+  {id: 'docs', label: 'Docs'},
+  {id: 'components', label: `Components (${ITEMS.length})`},
+  {id: 'agent', label: 'Agent Bridge'},
+  {id: 'blocks', label: 'SaaS Blocks'},
+  {id: 'tokens', label: 'Tokens'},
+] as const
+
+const INSTALL_COMMANDS: Record<InstallMode, string> = {
+  cli: 'npx @superslate/ui init --with-agent',
+  npm: 'npm install @superslate/ui',
+  skill: 'npx skills add superslate-dev/ui --skill superslate-ui',
+}
+
+const RADIUS_OPTIONS = [
+  {label: '0', value: '0px'},
+  {label: '6', value: '0.375rem'},
+  {label: '10', value: '0.625rem'},
+  {label: '14', value: '0.875rem'},
+]
+
+function capitalize(word: string): string {
+  return word[0]!.toUpperCase() + word.slice(1)
+}
+
+function useStudioDocumentTheme(
+  studioTheme: 'dark' | 'light',
+  uiMode: UiColorMode,
+  uiPreset: UiThemePreset,
+  radius: string,
+): void {
+  React.useEffect(() => {
+    const root = document.documentElement
+    root.setAttribute('data-studio-theme', studioTheme)
+    root.setAttribute('data-ui-mode', uiMode)
+    root.setAttribute('data-ui-theme', uiPreset)
+    root.classList.toggle('dark', uiMode === 'dark')
+    root.style.setProperty('--radius', radius)
+  }, [studioTheme, uiMode, uiPreset, radius])
+}
+
+function hashFor(view: StudioView, selectedName: string, docSlug: string): string {
+  if (view === 'components') return `#${selectedName}`
+  if (view === 'docs') return `#docs/${docSlug}`
+  return `#${view}`
+}
+
+function useHashSync(view: StudioView, selectedName: string, docSlug: string): void {
+  React.useEffect(() => {
+    const nextHash = hashFor(view, selectedName, docSlug)
+    if (window.location.hash !== nextHash) {
+      window.history.replaceState(null, '', nextHash)
+    }
+  }, [view, selectedName, docSlug])
+}
+
+function useCopyFeedback(): {copiedId: string | null; copyText: CopyText} {
+  const [copiedId, setCopiedId] = React.useState<string | null>(null)
+  const copyText: CopyText = (id, text) => {
+    void navigator.clipboard.writeText(text)
+    setCopiedId(id)
+    setTimeout(() => setCopiedId(curr => (curr === id ? null : curr)), 1600)
+  }
+  return {copiedId, copyText}
+}
+
+interface StudioHeaderProps {
+  view: StudioView
+  onViewChange: (view: StudioView) => void
+  studioTheme: 'dark' | 'light'
+  onShellThemeChange: (theme: 'dark' | 'light') => void
+}
+
+function StudioHeader({view, onViewChange, studioTheme, onShellThemeChange}: StudioHeaderProps) {
+  return (
+    <header className="studio-header">
+      <div className="studio-header-rails" aria-hidden="true" />
+      <div className="studio-header-inner">
+        <a className="studio-brand" href="https://superslate.dev/?ref=ui" aria-label="Superslate home">
+          <ContractMark />
+          <span className="studio-brand-word">superslate</span>
+          <span className="studio-brand-scope">/ ui</span>
+        </a>
+
+        <nav className="studio-nav" aria-label="Studio views">
+          {VIEW_TABS.map(tab => (
+            <button
+              key={tab.id}
+              type="button"
+              className={`studio-nav-tab ${view === tab.id ? 'active' : ''}`}
+              onClick={() => onViewChange(tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="studio-header-right">
+          <div className="studio-ext-links">
+            <a href="/ui/llms.txt" target="_blank" rel="noopener">
+              llms.txt
+            </a>
+            <a href="https://github.com/superslate-dev/ui" target="_blank" rel="noopener">
+              GitHub
+            </a>
+            <a href="https://superslate.dev/?ref=ui">Superslate ↗</a>
+          </div>
+          <div className="studio-seg" role="group" aria-label="Shell theme">
+            {(['dark', 'light'] as const).map(theme => (
+              <button
+                key={theme}
+                type="button"
+                className={`studio-seg-btn ${studioTheme === theme ? 'active' : ''}`}
+                onClick={() => onShellThemeChange(theme)}
+              >
+                {capitalize(theme)}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </header>
+  )
+}
+
+interface StudioIntroProps {
+  installMode: InstallMode
+  onInstallModeChange: (mode: InstallMode) => void
+  copiedId: string | null
+  copyText: CopyText
+}
+
+function StudioIntro({installMode, onInstallModeChange, copiedId, copyText}: StudioIntroProps) {
+  const heroCommand = INSTALL_COMMANDS[installMode]
+  return (
+    <section className="studio-band">
+      <div className="studio-band-inner">
+        <div className="studio-intro">
+          <div className="studio-intro-copy">
+            <span className="studio-spec">
+              @SUPERSLATE/UI v{registryData.version} · ZAG.JS 1.49 · AGENT BRIDGE + WEBMCP · ZERO TAILWIND · MIT
+            </span>
+            <h1 className="studio-title">Agent-ready Zag.js primitives. Plain CSS Modules.</h1>
+            <p className="studio-lede">
+              {ITEMS.length} accessible React 19 primitives, composable headless behaviors, and
+              a built-in WebMCP Agent Bridge with OKLCH tokens. Install from npm or copy source
+              via CLI.
+            </p>
+          </div>
+          <div className="studio-install-box">
+            <div className="studio-seg" role="group" aria-label="Install mode">
+              {([
+                {id: 'cli', label: 'Source CLI'},
+                {id: 'npm', label: 'npm Package'},
+                {id: 'skill', label: 'Agent Skill'},
+              ] as const).map(opt => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  className={`studio-seg-btn ${installMode === opt.id ? 'active' : ''}`}
+                  onClick={() => onInstallModeChange(opt.id)}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              className={`studio-cmd ${copiedId === 'hero' ? 'copied' : ''}`}
+              onClick={() => copyText('hero', heroCommand)}
+            >
+              <span className="studio-cmd-main">
+                <span className="studio-cmd-prompt">$</span>
+                <span className="studio-cmd-text">{heroCommand}</span>
+              </span>
+              <span className="studio-cmd-status">{copiedId === 'hero' ? 'Copied' : 'Copy'}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function matchesQuery(item: RegistryItem, q: string): boolean {
+  return (
+    item.name.includes(q) ||
+    item.title.toLowerCase().includes(q) ||
+    item.description.toLowerCase().includes(q) ||
+    Boolean(item.zag && item.zag.includes(q))
+  )
+}
+
+interface ComponentListGroupProps {
+  title: string
+  items: RegistryItem[]
+  activeName: string
+  tagFor: (item: RegistryItem) => string
+  onSelect: (name: string) => void
+}
+
+function ComponentListGroup({title, items, activeName, tagFor, onSelect}: ComponentListGroupProps) {
+  if (items.length === 0) return null
+  return (
+    <div className="studio-list-group">
+      <div className="studio-group-title">{title} ({items.length})</div>
+      {items.map(item => (
+        <button
+          key={item.name}
+          type="button"
+          className={`studio-comp-btn ${item.name === activeName ? 'active' : ''}`}
+          onClick={() => onSelect(item.name)}
+        >
+          <span>{item.title}</span>
+          <span className="studio-comp-tag">{tagFor(item)}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+interface ComponentSidebarProps {
+  query: string
+  onQueryChange: (query: string) => void
+  activeName: string
+  onSelect: (name: string) => void
+}
+
+function ComponentSidebar({query, onQueryChange, activeName, onSelect}: ComponentSidebarProps) {
+  const filteredItems = React.useMemo(() => {
+    const q = query.trim().toLowerCase()
+    if (!q) return ITEMS
+    return ITEMS.filter(item => matchesQuery(item, q))
+  }, [query])
+
+  return (
+    <aside className="studio-panel studio-sidebar" aria-label="Component inventory">
+      <div className="studio-panel-head">
+        <span>PRIMITIVES</span>
+        <span>{filteredItems.length} / {ITEMS.length}</span>
+      </div>
+      <div className="studio-search-wrap">
+        <input
+          type="search"
+          value={query}
+          onChange={e => onQueryChange(e.target.value)}
+          placeholder="Filter components…"
+          aria-label="Filter components"
+          className="studio-search"
+        />
+      </div>
+      <ComponentListGroup
+        title="INTERACTIVE"
+        items={filteredItems.filter(item => item.category === 'interactive')}
+        activeName={activeName}
+        tagFor={item => (item.zag ? 'zag' : 'beh')}
+        onSelect={onSelect}
+      />
+      <ComponentListGroup
+        title="CORE PRIMITIVES"
+        items={filteredItems.filter(item => item.category === 'core')}
+        activeName={activeName}
+        tagFor={() => 'css'}
+        onSelect={onSelect}
+      />
+    </aside>
+  )
+}
+
+function runtimeLabel(item: RegistryItem): string {
+  if (item.zag) return item.zag
+  return item.category === 'interactive' ? '@superslate/ui/behaviors' : 'zero external deps'
+}
+
+function ComponentHeader({item}: {item: RegistryItem}) {
+  const agentActions = item.agentActions ?? []
+  return (
+    <div className="studio-comp-header">
+      <div>
+        <h2 className="studio-comp-title">{item.title}</h2>
+        <p className="studio-comp-desc">{item.description}</p>
+      </div>
+      <div className="studio-pill-meta">
+        <span className="studio-chip">{runtimeLabel(item)}</span>
+        {agentActions.length > 0 && (
+          <span className="studio-chip">
+            agent: {agentActions.join(', ')}
+          </span>
+        )}
+        <a
+          className="studio-chip"
+          href={`/ui/docs/components/${item.name}.md`}
+          target="_blank"
+          rel="noopener"
+        >
+          .md ↗
+        </a>
+        <a
+          className="studio-chip"
+          href={`/ui/r/${item.name}.json`}
+          target="_blank"
+          rel="noopener"
+        >
+          .json ↗
+        </a>
+      </div>
+    </div>
+  )
+}
+
+interface PreviewPanelProps {
+  name: string
+  uiPreset: UiThemePreset
+  onPresetChange: (preset: UiThemePreset) => void
+  uiMode: UiColorMode
+  onModeChange: (mode: UiColorMode) => void
+  radius: string
+  onRadiusChange: (radius: string) => void
+}
+
+function PreviewPanel({name, uiPreset, onPresetChange, uiMode, onModeChange, radius, onRadiusChange}: PreviewPanelProps) {
+  const demo = COMPONENT_DEMOS[name]
+  return (
+    <section className="studio-panel">
+      <div className="studio-panel-head">
+        <span>INTERACTIVE PREVIEW · {name.toUpperCase()}</span>
+        <div className="studio-preview-controls">
+          <div className="studio-seg" role="group" aria-label="Preview theme preset">
+            {(['neutral', 'cobalt', 'stone'] as const).map(preset => (
+              <button
+                key={preset}
+                type="button"
+                className={`studio-seg-btn ${uiPreset === preset ? 'active' : ''}`}
+                onClick={() => onPresetChange(preset)}
+              >
+                {capitalize(preset)}
+              </button>
+            ))}
+          </div>
+          <div className="studio-seg" role="group" aria-label="Preview light or dark mode">
+            {(['light', 'dark'] as const).map(mode => (
+              <button
+                key={mode}
+                type="button"
+                className={`studio-seg-btn ${uiMode === mode ? 'active' : ''}`}
+                onClick={() => onModeChange(mode)}
+              >
+                {capitalize(mode)}
+              </button>
+            ))}
+          </div>
+          <div className="studio-seg" role="group" aria-label="Preview border radius">
+            {RADIUS_OPTIONS.map(opt => (
+              <button
+                key={opt.label}
+                type="button"
+                className={`studio-seg-btn ${radius === opt.value ? 'active' : ''}`}
+                onClick={() => onRadiusChange(opt.value)}
+              >
+                r:{opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="studio-stage">
+        {demo ? demo.render() : null}
+      </div>
+    </section>
+  )
+}
+
+function codeTextFor(codeTab: CodeTab, item: RegistryItem): string {
+  if (codeTab === 'npm') return COMPONENT_DEMOS[item.name]?.usage ?? ''
+  const suffix = codeTab === 'tsx' ? '.tsx' : '.css'
+  return item.files.find(f => f.path.endsWith(suffix))?.content ?? ''
+}
+
+interface CodePanelProps {
+  item: RegistryItem
+  codeTab: CodeTab
+  onCodeTabChange: (tab: CodeTab) => void
+  copiedId: string | null
+  copyText: CopyText
+}
+
+function CodePanel({item, codeTab, onCodeTabChange, copiedId, copyText}: CodePanelProps) {
+  const tsxFile = item.files.find(f => f.path.endsWith('.tsx'))
+  const cssFile = item.files.find(f => f.path.endsWith('.css'))
+  const addCommand = `npx @superslate/ui add ${item.name}`
+  const activeCodeText = codeTextFor(codeTab, item)
+
+  return (
+    <section className="studio-panel">
+      <div className="studio-panel-head">
+        <div className="studio-code-tabs" role="tablist" aria-label="Install and source tabs">
+          {([
+            {id: 'cli', label: 'CLI'},
+            {id: 'npm', label: 'npm Usage'},
+            {id: 'tsx', label: tsxFile?.path.split('/').pop() ?? 'TSX'},
+            {id: 'css', label: cssFile?.path.split('/').pop() ?? 'CSS'},
+          ] as const).map(tab => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={codeTab === tab.id}
+              className={`studio-code-tab ${codeTab === tab.id ? 'active' : ''}`}
+              onClick={() => onCodeTabChange(tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+        {codeTab !== 'cli' && (
+          <button
+            type="button"
+            className={`studio-copy-btn ${copiedId === codeTab ? 'copied' : ''}`}
+            onClick={() => copyText(codeTab, activeCodeText)}
+          >
+            {copiedId === codeTab ? 'Copied' : 'Copy'}
+          </button>
+        )}
+      </div>
+
+      {codeTab === 'cli' ? (
+        <div className="studio-cli-meta">
+          <div>Copy the uncompiled TSX + CSS Module directly into your project:</div>
+          <div className="studio-cli-line">
+            <span>$ {addCommand}</span>
+            <button
+              type="button"
+              className={`studio-copy-btn ${copiedId === 'add-cmd' ? 'copied' : ''}`}
+              onClick={() => copyText('add-cmd', addCommand)}
+            >
+              {copiedId === 'add-cmd' ? 'Copied' : 'Copy'}
+            </button>
+          </div>
+          {item.dependencies.length > 0 && (
+            <div style={{fontFamily: 'var(--ss-font-mono)', fontSize: '0.78rem', color: 'var(--ss-muted)'}}>
+              Peer packages: {item.dependencies.join(', ')}
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="studio-code-body">
+          <pre>
+            <code>{activeCodeText}</code>
+          </pre>
+        </div>
+      )}
+    </section>
+  )
+}
+
+function StudioFooter() {
+  return (
+    <footer className="studio-footer">
+      <div className="studio-footer-inner">
+        <span>© {new Date().getFullYear()} Supercollective · MIT open source</span>
+        <div className="studio-footer-links">
+          <a href="https://superslate.dev/?ref=ui">Superslate</a>
+          <a href="https://superslate.dev/avatars/">Avatars</a>
+          <a href="/ui/llms.txt">llms.txt</a>
+          <a href="/ui/r/registry.json">registry.json</a>
+          <a href="https://www.npmjs.com/package/@superslate/ui" target="_blank" rel="noopener">
+            npm
+          </a>
+          <a href="https://github.com/superslate-dev/ui" target="_blank" rel="noopener">
+            GitHub
+          </a>
+        </div>
+      </div>
+    </footer>
+  )
+}
+
 export function App() {
   const initial = React.useMemo(() => parseHash(), [])
   const [view, setView] = React.useState<StudioView>(initial.view)
@@ -82,375 +561,62 @@ export function App() {
   const [radius, setRadius] = React.useState('0.625rem')
   const [installMode, setInstallMode] = React.useState<InstallMode>('cli')
   const [codeTab, setCodeTab] = React.useState<CodeTab>('cli')
-  const [copiedId, setCopiedId] = React.useState<string | null>(null)
+  const {copiedId, copyText} = useCopyFeedback()
 
-  React.useEffect(() => {
-    const root = document.documentElement
-    root.setAttribute('data-studio-theme', studioTheme)
-    root.setAttribute('data-ui-mode', uiMode)
-    root.setAttribute('data-ui-theme', uiPreset)
-    root.classList.toggle('dark', uiMode === 'dark')
-    root.style.setProperty('--radius', radius)
-  }, [studioTheme, uiMode, uiPreset, radius])
-
-  React.useEffect(() => {
-    const nextHash =
-      view === 'components'
-        ? `#${selectedName}`
-        : view === 'docs'
-          ? `#docs/${docSlug}`
-          : `#${view}`
-    if (window.location.hash !== nextHash) {
-      window.history.replaceState(null, '', nextHash)
-    }
-  }, [view, selectedName, docSlug])
-
-  const copyText = (id: string, text: string) => {
-    void navigator.clipboard.writeText(text)
-    setCopiedId(id)
-    setTimeout(() => setCopiedId(curr => (curr === id ? null : curr)), 1600)
-  }
+  useStudioDocumentTheme(studioTheme, uiMode, uiPreset, radius)
+  useHashSync(view, selectedName, docSlug)
 
   const activeItem = ITEMS.find(item => item.name === selectedName) ?? ITEMS[0]!
-  const demo = COMPONENT_DEMOS[activeItem.name]
-  const tsxFile = activeItem.files.find(f => f.path.endsWith('.tsx'))
-  const cssFile = activeItem.files.find(f => f.path.endsWith('.css'))
-
-  const filteredItems = React.useMemo(() => {
-    const q = query.trim().toLowerCase()
-    if (!q) return ITEMS
-    return ITEMS.filter(
-      item =>
-        item.name.includes(q) ||
-        item.title.toLowerCase().includes(q) ||
-        item.description.toLowerCase().includes(q) ||
-        (item.zag && item.zag.includes(q)),
-    )
-  }, [query])
-
-  const interactiveItems = filteredItems.filter(item => item.category === 'interactive')
-  const coreItems = filteredItems.filter(item => item.category === 'core')
-
-  const heroCommand =
-    installMode === 'cli'
-      ? 'npx @superslate/ui init --with-agent'
-      : installMode === 'npm'
-        ? 'npm install @superslate/ui'
-        : 'npx skills add superslate-dev/ui --skill superslate-ui'
-  const addCommand = `npx @superslate/ui add ${activeItem.name}`
-
-  const activeCodeText =
-    codeTab === 'npm'
-      ? (demo?.usage ?? '')
-      : codeTab === 'tsx'
-        ? (tsxFile?.content ?? '')
-        : (cssFile?.content ?? '')
 
   return (
     <>
-      <header className="studio-header">
-        <div className="studio-header-rails" aria-hidden="true" />
-        <div className="studio-header-inner">
-          <a className="studio-brand" href="https://superslate.dev/?ref=ui" aria-label="Superslate home">
-            <ContractMark />
-            <span className="studio-brand-word">superslate</span>
-            <span className="studio-brand-scope">/ ui</span>
-          </a>
-
-          <nav className="studio-nav" aria-label="Studio views">
-            {([
-              {id: 'docs', label: 'Docs'},
-              {id: 'components', label: `Components (${ITEMS.length})`},
-              {id: 'agent', label: 'Agent Bridge'},
-              {id: 'blocks', label: 'SaaS Blocks'},
-              {id: 'tokens', label: 'Tokens'},
-            ] as const).map(tab => (
-              <button
-                key={tab.id}
-                type="button"
-                className={`studio-nav-tab ${view === tab.id ? 'active' : ''}`}
-                onClick={() => setView(tab.id)}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </nav>
-
-          <div className="studio-header-right">
-            <div className="studio-ext-links">
-              <a href="/ui/llms.txt" target="_blank" rel="noopener">
-                llms.txt
-              </a>
-              <a href="https://github.com/superslate-dev/ui" target="_blank" rel="noopener">
-                GitHub
-              </a>
-              <a href="https://superslate.dev/?ref=ui">Superslate ↗</a>
-            </div>
-            <div className="studio-seg" role="group" aria-label="Shell theme">
-              {(['dark', 'light'] as const).map(theme => (
-                <button
-                  key={theme}
-                  type="button"
-                  className={`studio-seg-btn ${studioTheme === theme ? 'active' : ''}`}
-                  onClick={() => {
-                    setStudioTheme(theme)
-                    setUiMode(theme)
-                  }}
-                >
-                  {theme[0]!.toUpperCase() + theme.slice(1)}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      </header>
+      <StudioHeader
+        view={view}
+        onViewChange={setView}
+        studioTheme={studioTheme}
+        onShellThemeChange={theme => {
+          setStudioTheme(theme)
+          setUiMode(theme)
+        }}
+      />
 
       <main className="studio-frame">
-        <section className="studio-band">
-          <div className="studio-band-inner">
-            <div className="studio-intro">
-              <div className="studio-intro-copy">
-                <span className="studio-spec">
-                  @SUPERSLATE/UI v{registryData.version} · ZAG.JS 1.49 · AGENT BRIDGE + WEBMCP · ZERO TAILWIND · MIT
-                </span>
-                <h1 className="studio-title">Agent-ready Zag.js primitives. Plain CSS Modules.</h1>
-                <p className="studio-lede">
-                  {ITEMS.length} accessible React 19 primitives, composable headless behaviors, and
-                  a built-in WebMCP Agent Bridge with OKLCH tokens. Install from npm or copy source
-                  via CLI.
-                </p>
-              </div>
-              <div className="studio-install-box">
-                <div className="studio-seg" role="group" aria-label="Install mode">
-                  {([
-                    {id: 'cli', label: 'Source CLI'},
-                    {id: 'npm', label: 'npm Package'},
-                    {id: 'skill', label: 'Agent Skill'},
-                  ] as const).map(opt => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      className={`studio-seg-btn ${installMode === opt.id ? 'active' : ''}`}
-                      onClick={() => setInstallMode(opt.id)}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  className={`studio-cmd ${copiedId === 'hero' ? 'copied' : ''}`}
-                  onClick={() => copyText('hero', heroCommand)}
-                >
-                  <span className="studio-cmd-main">
-                    <span className="studio-cmd-prompt">$</span>
-                    <span className="studio-cmd-text">{heroCommand}</span>
-                  </span>
-                  <span className="studio-cmd-status">{copiedId === 'hero' ? 'Copied' : 'Copy'}</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </section>
+        <StudioIntro
+          installMode={installMode}
+          onInstallModeChange={setInstallMode}
+          copiedId={copiedId}
+          copyText={copyText}
+        />
 
         <section className="studio-band">
           <div className="studio-band-inner">
             {view === 'components' && (
               <div className="studio-workbench">
-                <aside className="studio-panel studio-sidebar" aria-label="Component inventory">
-                  <div className="studio-panel-head">
-                    <span>PRIMITIVES</span>
-                    <span>{filteredItems.length} / {ITEMS.length}</span>
-                  </div>
-                  <div className="studio-search-wrap">
-                    <input
-                      type="search"
-                      value={query}
-                      onChange={e => setQuery(e.target.value)}
-                      placeholder="Filter components…"
-                      aria-label="Filter components"
-                      className="studio-search"
-                    />
-                  </div>
-                  {interactiveItems.length > 0 && (
-                    <div className="studio-list-group">
-                      <div className="studio-group-title">INTERACTIVE ({interactiveItems.length})</div>
-                      {interactiveItems.map(item => (
-                        <button
-                          key={item.name}
-                          type="button"
-                          className={`studio-comp-btn ${item.name === activeItem.name ? 'active' : ''}`}
-                          onClick={() => setSelectedName(item.name)}
-                        >
-                          <span>{item.title}</span>
-                          <span className="studio-comp-tag">{item.zag ? 'zag' : 'beh'}</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  {coreItems.length > 0 && (
-                    <div className="studio-list-group">
-                      <div className="studio-group-title">CORE PRIMITIVES ({coreItems.length})</div>
-                      {coreItems.map(item => (
-                        <button
-                          key={item.name}
-                          type="button"
-                          className={`studio-comp-btn ${item.name === activeItem.name ? 'active' : ''}`}
-                          onClick={() => setSelectedName(item.name)}
-                        >
-                          <span>{item.title}</span>
-                          <span className="studio-comp-tag">css</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </aside>
+                <ComponentSidebar
+                  query={query}
+                  onQueryChange={setQuery}
+                  activeName={activeItem.name}
+                  onSelect={setSelectedName}
+                />
 
                 <div className="studio-main-col">
-                  <div className="studio-comp-header">
-                    <div>
-                      <h2 className="studio-comp-title">{activeItem.title}</h2>
-                      <p className="studio-comp-desc">{activeItem.description}</p>
-                    </div>
-                    <div className="studio-pill-meta">
-                      <span className="studio-chip">
-                        {activeItem.zag ?? (activeItem.category === 'interactive' ? '@superslate/ui/behaviors' : 'zero external deps')}
-                      </span>
-                      {activeItem.agentActions && activeItem.agentActions.length > 0 && (
-                        <span className="studio-chip">
-                          agent: {activeItem.agentActions.join(', ')}
-                        </span>
-                      )}
-                      <a
-                        className="studio-chip"
-                        href={`/ui/docs/components/${activeItem.name}.md`}
-                        target="_blank"
-                        rel="noopener"
-                      >
-                        .md ↗
-                      </a>
-                      <a
-                        className="studio-chip"
-                        href={`/ui/r/${activeItem.name}.json`}
-                        target="_blank"
-                        rel="noopener"
-                      >
-                        .json ↗
-                      </a>
-                    </div>
-                  </div>
-
-                  <section className="studio-panel">
-                    <div className="studio-panel-head">
-                      <span>INTERACTIVE PREVIEW · {activeItem.name.toUpperCase()}</span>
-                      <div className="studio-preview-controls">
-                        <div className="studio-seg" role="group" aria-label="Preview theme preset">
-                          {(['neutral', 'cobalt', 'stone'] as const).map(preset => (
-                            <button
-                              key={preset}
-                              type="button"
-                              className={`studio-seg-btn ${uiPreset === preset ? 'active' : ''}`}
-                              onClick={() => setUiPreset(preset)}
-                            >
-                              {preset[0]!.toUpperCase() + preset.slice(1)}
-                            </button>
-                          ))}
-                        </div>
-                        <div className="studio-seg" role="group" aria-label="Preview light or dark mode">
-                          {(['light', 'dark'] as const).map(mode => (
-                            <button
-                              key={mode}
-                              type="button"
-                              className={`studio-seg-btn ${uiMode === mode ? 'active' : ''}`}
-                              onClick={() => setUiMode(mode)}
-                            >
-                              {mode[0]!.toUpperCase() + mode.slice(1)}
-                            </button>
-                          ))}
-                        </div>
-                        <div className="studio-seg" role="group" aria-label="Preview border radius">
-                          {[
-                            {label: '0', value: '0px'},
-                            {label: '6', value: '0.375rem'},
-                            {label: '10', value: '0.625rem'},
-                            {label: '14', value: '0.875rem'},
-                          ].map(opt => (
-                            <button
-                              key={opt.label}
-                              type="button"
-                              className={`studio-seg-btn ${radius === opt.value ? 'active' : ''}`}
-                              onClick={() => setRadius(opt.value)}
-                            >
-                              r:{opt.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="studio-stage">
-                      {demo ? demo.render() : null}
-                    </div>
-                  </section>
-
-                  <section className="studio-panel">
-                    <div className="studio-panel-head">
-                      <div className="studio-code-tabs" role="tablist" aria-label="Install and source tabs">
-                        {([
-                          {id: 'cli', label: 'CLI'},
-                          {id: 'npm', label: 'npm Usage'},
-                          {id: 'tsx', label: tsxFile?.path.split('/').pop() ?? 'TSX'},
-                          {id: 'css', label: cssFile?.path.split('/').pop() ?? 'CSS'},
-                        ] as const).map(tab => (
-                          <button
-                            key={tab.id}
-                            type="button"
-                            role="tab"
-                            aria-selected={codeTab === tab.id}
-                            className={`studio-code-tab ${codeTab === tab.id ? 'active' : ''}`}
-                            onClick={() => setCodeTab(tab.id)}
-                          >
-                            {tab.label}
-                          </button>
-                        ))}
-                      </div>
-                      {codeTab !== 'cli' && (
-                        <button
-                          type="button"
-                          className={`studio-copy-btn ${copiedId === codeTab ? 'copied' : ''}`}
-                          onClick={() => copyText(codeTab, activeCodeText)}
-                        >
-                          {copiedId === codeTab ? 'Copied' : 'Copy'}
-                        </button>
-                      )}
-                    </div>
-
-                    {codeTab === 'cli' ? (
-                      <div className="studio-cli-meta">
-                        <div>Copy the uncompiled TSX + CSS Module directly into your project:</div>
-                        <div className="studio-cli-line">
-                          <span>$ {addCommand}</span>
-                          <button
-                            type="button"
-                            className={`studio-copy-btn ${copiedId === 'add-cmd' ? 'copied' : ''}`}
-                            onClick={() => copyText('add-cmd', addCommand)}
-                          >
-                            {copiedId === 'add-cmd' ? 'Copied' : 'Copy'}
-                          </button>
-                        </div>
-                        {activeItem.dependencies.length > 0 && (
-                          <div style={{fontFamily: 'var(--ss-font-mono)', fontSize: '0.78rem', color: 'var(--ss-muted)'}}>
-                            Peer packages: {activeItem.dependencies.join(', ')}
-                          </div>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="studio-code-body">
-                        <pre>
-                          <code>{activeCodeText}</code>
-                        </pre>
-                      </div>
-                    )}
-                  </section>
+                  <ComponentHeader item={activeItem} />
+                  <PreviewPanel
+                    name={activeItem.name}
+                    uiPreset={uiPreset}
+                    onPresetChange={setUiPreset}
+                    uiMode={uiMode}
+                    onModeChange={setUiMode}
+                    radius={radius}
+                    onRadiusChange={setRadius}
+                  />
+                  <CodePanel
+                    item={activeItem}
+                    codeTab={codeTab}
+                    onCodeTabChange={setCodeTab}
+                    copiedId={copiedId}
+                    copyText={copyText}
+                  />
                 </div>
               </div>
             )}
@@ -489,23 +655,7 @@ export function App() {
         </section>
       </main>
 
-      <footer className="studio-footer">
-        <div className="studio-footer-inner">
-          <span>© {new Date().getFullYear()} Supercollective · MIT open source</span>
-          <div className="studio-footer-links">
-            <a href="https://superslate.dev/?ref=ui">Superslate</a>
-            <a href="https://superslate.dev/avatars/">Avatars</a>
-            <a href="/ui/llms.txt">llms.txt</a>
-            <a href="/ui/r/registry.json">registry.json</a>
-            <a href="https://www.npmjs.com/package/@superslate/ui" target="_blank" rel="noopener">
-              npm
-            </a>
-            <a href="https://github.com/superslate-dev/ui" target="_blank" rel="noopener">
-              GitHub
-            </a>
-          </div>
-        </div>
-      </footer>
+      <StudioFooter />
 
       <Toaster />
     </>

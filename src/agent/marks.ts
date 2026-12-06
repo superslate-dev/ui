@@ -81,13 +81,14 @@ export function isSecretElement(elements: Array<Element | null | undefined>): bo
 }
 
 export function textOf(el: Element, skip: Element[] = []): string {
+  const skipSet = new Set(skip)
   let out = ''
   const walk = (node: Node) => {
     for (const child of Array.from(node.childNodes)) {
       if (child.nodeType === 3) {
         out += child.textContent ?? ''
       } else if (child instanceof Element) {
-        if (skip.includes(child)) continue
+        if (skipSet.has(child)) continue
         if (child.matches(UNREAD_SELECTOR)) continue
         if (child.hasAttribute(AGENT_HIDDEN_ATTR)) continue
         if (child.getAttribute('aria-hidden') === 'true') continue
@@ -221,6 +222,7 @@ export function rowTextOf(el: Element | null | undefined, ownLabel?: string): st
 export function sectionsOf(el: Element | null | undefined): string[] {
   if (!el) return []
   const sections: string[] = []
+  const seen = new Set<string>()
   let curr = el.parentElement
   while (curr && curr !== document.body && curr !== document.documentElement) {
     if (curr.hasAttribute(AGENT_HIDDEN_ATTR)) {
@@ -251,7 +253,8 @@ export function sectionsOf(el: Element | null | undefined): string[] {
       }
     }
 
-    if (name && !sections.includes(name)) {
+    if (name && !seen.has(name)) {
+      seen.add(name)
       sections.unshift(name)
     }
     curr = curr.parentElement

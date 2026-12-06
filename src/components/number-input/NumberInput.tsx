@@ -4,11 +4,12 @@ import {normalizeProps, useMachine} from '@zag-js/react'
 import {
   createChangeDetails,
   useAgentControl,
+  useIsomorphicLayoutEffect,
   type ChangeDetails,
 } from '../../utils/agent-registry'
 import {cn} from '../../utils/cn'
 import {MinusIcon, PlusIcon} from '../../utils/icons'
-import {useFieldContext} from '../field/Field'
+import {useFieldControl} from '../field/Field'
 import classes from './number-input.module.css'
 
 export interface NumberInputProps {
@@ -44,10 +45,7 @@ export function NumberInput({
   'aria-label': ariaLabel,
   className,
 }: NumberInputProps) {
-  const field = useFieldContext()
-  const isInvalid = invalid ?? field?.invalid ?? false
-  const isDisabled = disabled ?? field?.disabled ?? false
-  const isRequired = required ?? field?.required ?? false
+  const {field, isInvalid, isDisabled, isRequired} = useFieldControl({invalid, disabled, required})
   const isControlled = value !== undefined
   const rootRef = React.useRef<HTMLDivElement | null>(null)
   const apiRef = React.useRef<ReturnType<typeof numberInput.connect> | null>(null)
@@ -123,8 +121,10 @@ export function NumberInput({
     },
   })
   const api = numberInput.connect(service, normalizeProps)
-  apiRef.current = api
-  if (isControlled && value !== undefined) prevValueRef.current = value
+  useIsomorphicLayoutEffect(() => {
+    apiRef.current = api
+    if (isControlled && value !== undefined) prevValueRef.current = value
+  })
 
   return (
     <div

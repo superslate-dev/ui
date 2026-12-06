@@ -243,8 +243,13 @@ export function assertAgentReady(
     }
   }
 
+  const firstByLabel = new Map<string, AgentComponent>()
+  for (const entry of live) {
+    if (entry.label && !firstByLabel.has(entry.label)) firstByLabel.set(entry.label, entry)
+  }
+
   for (const confirmed of confirmLabels) {
-    const found = live.find(e => e.label === confirmed)
+    const found = firstByLabel.get(confirmed)
     if (!found) {
       issues.push(`Expected confirm control "${confirmed}" not found in agent.snapshot()`)
     } else if (!found.confirm) {

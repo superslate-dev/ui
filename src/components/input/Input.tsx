@@ -5,7 +5,7 @@ import {
   useAgentControl,
 } from '../../utils/agent-registry'
 import {cn} from '../../utils/cn'
-import {useFieldContext} from '../field/Field'
+import {useFieldControl, type FieldContextValue} from '../field/Field'
 import classes from './input.module.css'
 
 export type InputSize = 'sm' | 'md' | 'lg'
@@ -16,6 +16,107 @@ export interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElem
   prefix?: React.ReactNode
   suffix?: React.ReactNode
   ref?: React.Ref<HTMLInputElement>
+}
+
+type TextElement = HTMLInputElement | HTMLTextAreaElement
+
+interface TextControlOptions<E extends TextElement> {
+  component: 'input' | 'textarea'
+  elementRef: React.RefObject<E | null>
+  field: FieldContextValue | null
+  isInvalid: boolean
+  isDisabled: boolean
+  isRequired: boolean
+  readOnly: boolean | undefined
+  value: unknown
+  defaultValue: unknown
+  placeholder: string | undefined
+  onChange: React.ChangeEventHandler<E> | undefined
+}
+
+function useTextControl<E extends TextElement>({
+  component,
+  elementRef,
+  field,
+  isInvalid,
+  isDisabled,
+  isRequired,
+  readOnly,
+  value,
+  defaultValue,
+  placeholder,
+  onChange,
+}: TextControlOptions<E>): React.ChangeEventHandler<E> {
+  const prevValueRef = React.useRef<string>(
+    value !== undefined ? String(value) : defaultValue !== undefined ? String(defaultValue) : '',
+  )
+
+  const agent = useAgentControl({
+    component,
+    elementRef,
+    isDisabled: () => isDisabled,
+    isReadOnly: () => Boolean(readOnly),
+    getState: () => {
+      const el = elementRef.current
+      const current = el ? el.value : value !== undefined ? String(value) : ''
+      const errorEl = field && isInvalid && typeof document !== 'undefined' ? document.getElementById(field.errorId) : null
+      return {
+        value: current,
+        ...(placeholder ? {placeholder} : {}),
+        ...(isRequired ? {required: true} : {}),
+        ...(errorEl?.textContent ? {error: errorEl.textContent.trim()} : {}),
+      }
+    },
+    actions: {
+      setValue: (next: unknown) => {
+        const el = elementRef.current
+        if (!el) return false
+        setNativeInputValue(el, String(next ?? ''))
+        return true
+      },
+      clear: () => {
+        const el = elementRef.current
+        if (!el) return false
+        setNativeInputValue(el, '')
+        return true
+      },
+    },
+  })
+
+  return event => {
+    const next = event.target.value
+    const prev = prevValueRef.current
+    prevValueRef.current = next
+    onChange?.(event)
+    if (next !== prev) {
+      agent.emit('value', next, prev, 'input')
+    }
+  }
+}
+
+interface InputAffixGroupProps {
+  size: InputSize
+  isInvalid: boolean
+  isDisabled: boolean
+  prefix: React.ReactNode
+  suffix: React.ReactNode
+  className: string | undefined
+  children: React.ReactNode
+}
+
+function InputAffixGroup({size, isInvalid, isDisabled, prefix, suffix, className, children}: InputAffixGroupProps) {
+  return (
+    <div
+      data-ss-ui="input-group"
+      data-invalid={isInvalid || undefined}
+      data-disabled={isDisabled || undefined}
+      className={cn(classes.group, classes[`group_${size}`], isInvalid && classes.invalid, className)}
+    >
+      {prefix && <span className={classes.affix}>{prefix}</span>}
+      {children}
+      {suffix && <span className={classes.affix}>{suffix}</span>}
+    </div>
+  )
 }
 
 export function Input({
@@ -33,92 +134,63 @@ export function Input({
   ref,
   ...props
 }: InputProps) {
-  const field = useFieldContext()
-  const isInvalid = invalid ?? field?.invalid ?? false
-  const isDisabled = disabled ?? field?.disabled ?? false
-  const isRequired = required ?? field?.required ?? false
-  const describedBy = ariaDescribedBy ?? (field ? (isInvalid ? field.errorId : field.descriptionId) : undefined)
+  const {field, isInvalid, isDisabled, isRequired, describedBy} = useFieldControl({
+    invalid,
+    disabled,
+    required,
+    'aria-describedby': ariaDescribedBy,
+  })
   const internalRef = React.useRef<HTMLInputElement | null>(null)
-  const prevValueRef = React.useRef<string>(
-    props.value !== undefined ? String(props.value) : props.defaultValue !== undefined ? String(props.defaultValue) : '',
-  )
-
-  const agent = useAgentControl({
+  const handleChange = useTextControl({
     component: 'input',
     elementRef: internalRef,
-    isDisabled: () => isDisabled,
-    isReadOnly: () => Boolean(readOnly),
-    getState: () => {
-      const el = internalRef.current
-      const value = el ? el.value : props.value !== undefined ? String(props.value) : ''
-      const errorEl = field && isInvalid && typeof document !== 'undefined' ? document.getElementById(field.errorId) : null
-      return {
-        value,
-        ...(props.placeholder ? {placeholder: props.placeholder} : {}),
-        ...(isRequired ? {required: true} : {}),
-        ...(errorEl?.textContent ? {error: errorEl.textContent.trim()} : {}),
-      }
-    },
-    actions: {
-      setValue: (next: unknown) => {
-        const el = internalRef.current
-        if (!el) return false
-        setNativeInputValue(el, String(next ?? ''))
-        return true
-      },
-      clear: () => {
-        const el = internalRef.current
-        if (!el) return false
-        setNativeInputValue(el, '')
-        return true
-      },
-    },
+    field,
+    isInvalid,
+    isDisabled,
+    isRequired,
+    readOnly,
+    value: props.value,
+    defaultValue: props.defaultValue,
+    placeholder: props.placeholder,
+    onChange,
   })
-
-  const handleChange: React.ChangeEventHandler<HTMLInputElement> = event => {
-    const next = event.target.value
-    const prev = prevValueRef.current
-    prevValueRef.current = next
-    onChange?.(event)
-    if (next !== prev) {
-      agent.emit('value', next, prev, 'input')
-    }
-  }
+  const inputId = id ?? field?.id
+  const ariaInvalid = isInvalid || undefined
 
   if (prefix || suffix) {
     return (
-      <div
-        data-ss-ui="input-group"
-        data-invalid={isInvalid || undefined}
-        data-disabled={isDisabled || undefined}
-        className={cn(classes.group, classes[`group_${size}`], isInvalid && classes.invalid, className)}
+      <InputAffixGroup
+        size={size}
+        isInvalid={isInvalid}
+        isDisabled={isDisabled}
+        prefix={prefix}
+        suffix={suffix}
+        className={className}
       >
-        {prefix && <span className={classes.affix}>{prefix}</span>}
         <input
           ref={mergeRefs(internalRef, ref)}
-          id={id ?? field?.id}
+          id={inputId}
           disabled={isDisabled}
           required={isRequired}
           readOnly={readOnly}
-          aria-invalid={isInvalid || undefined}
+          aria-invalid={ariaInvalid}
           aria-describedby={describedBy}
           className={classes.bareInput}
           onChange={handleChange}
           {...props}
         />
-        {suffix && <span className={classes.affix}>{suffix}</span>}
-      </div>
+      </InputAffixGroup>
     )
   }
 
   return (
     <input
       ref={mergeRefs(internalRef, ref)}
-      id={id ?? field?.id}
+      id={inputId}
       disabled={isDisabled}
       required={isRequired}
       readOnly={readOnly}
-      aria-invalid={isInvalid || undefined}
+      aria-invalid={ariaInvalid}
       aria-describedby={describedBy}
       data-ss-ui="input"
       data-size={size}
@@ -146,57 +218,26 @@ export function Textarea({
   ref,
   ...props
 }: TextareaProps) {
-  const field = useFieldContext()
-  const isInvalid = invalid ?? field?.invalid ?? false
-  const isDisabled = disabled ?? field?.disabled ?? false
-  const isRequired = required ?? field?.required ?? false
-  const describedBy = ariaDescribedBy ?? (field ? (isInvalid ? field.errorId : field.descriptionId) : undefined)
+  const {field, isInvalid, isDisabled, isRequired, describedBy} = useFieldControl({
+    invalid,
+    disabled,
+    required,
+    'aria-describedby': ariaDescribedBy,
+  })
   const internalRef = React.useRef<HTMLTextAreaElement | null>(null)
-  const prevValueRef = React.useRef<string>(
-    props.value !== undefined ? String(props.value) : props.defaultValue !== undefined ? String(props.defaultValue) : '',
-  )
-
-  const agent = useAgentControl({
+  const handleChange = useTextControl({
     component: 'textarea',
     elementRef: internalRef,
-    isDisabled: () => isDisabled,
-    isReadOnly: () => Boolean(readOnly),
-    getState: () => {
-      const el = internalRef.current
-      const value = el ? el.value : props.value !== undefined ? String(props.value) : ''
-      const errorEl = field && isInvalid && typeof document !== 'undefined' ? document.getElementById(field.errorId) : null
-      return {
-        value,
-        ...(props.placeholder ? {placeholder: props.placeholder} : {}),
-        ...(isRequired ? {required: true} : {}),
-        ...(errorEl?.textContent ? {error: errorEl.textContent.trim()} : {}),
-      }
-    },
-    actions: {
-      setValue: (next: unknown) => {
-        const el = internalRef.current
-        if (!el) return false
-        setNativeInputValue(el, String(next ?? ''))
-        return true
-      },
-      clear: () => {
-        const el = internalRef.current
-        if (!el) return false
-        setNativeInputValue(el, '')
-        return true
-      },
-    },
+    field,
+    isInvalid,
+    isDisabled,
+    isRequired,
+    readOnly,
+    value: props.value,
+    defaultValue: props.defaultValue,
+    placeholder: props.placeholder,
+    onChange,
   })
-
-  const handleChange: React.ChangeEventHandler<HTMLTextAreaElement> = event => {
-    const next = event.target.value
-    const prev = prevValueRef.current
-    prevValueRef.current = next
-    onChange?.(event)
-    if (next !== prev) {
-      agent.emit('value', next, prev, 'input')
-    }
-  }
 
   return (
     <textarea

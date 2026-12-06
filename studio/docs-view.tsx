@@ -14,6 +14,7 @@ export interface DocsRegistryItem {
 }
 
 interface DocSectionBlock {
+  id: string
   heading?: string
   paragraphs?: string[]
   bullets?: Array<{label: string; text: string}>
@@ -53,6 +54,7 @@ function buildStaticDocs(version: string, items: DocsRegistryItem[]): DocPage[] 
       rawDocUrl: '/ui/llms.txt',
       blocks: [
         {
+          id: 'what-superslate-ui-gives-you',
           heading: 'What @superslate/ui gives you',
           paragraphs: [
             `@superslate/ui (v${version}) combines ${items.length} styled React 19 primitives (${interactiveCount} interactive + ${coreCount} core) with zero-dependency headless behaviors and a runtime Agent Bridge so AI agents can both build and operate your interface.`,
@@ -78,6 +80,7 @@ function buildStaticDocs(version: string, items: DocsRegistryItem[]): DocPage[] 
           ],
         },
         {
+          id: 'package-entry-points',
           heading: 'Package entry points',
           table: {
             headers: ['Import path', 'Purpose'],
@@ -102,6 +105,7 @@ function buildStaticDocs(version: string, items: DocsRegistryItem[]): DocPage[] 
       rawDocUrl: '/ui/llms.txt',
       blocks: [
         {
+          id: 'option-1-npm-package',
           heading: 'Option 1 — npm package',
           paragraphs: [
             'Install @superslate/ui once and import the stylesheet at your application entry.',
@@ -112,6 +116,7 @@ function buildStaticDocs(version: string, items: DocsRegistryItem[]): DocPage[] 
           },
         },
         {
+          id: 'src-main-tsx-import',
           code: {
             title: 'src/main.tsx',
             content: `import '@superslate/ui/styles.css'
@@ -120,6 +125,7 @@ import {Button, Dialog} from '@superslate/ui'`,
           },
         },
         {
+          id: 'option-2-copy-source-via-cli',
           heading: 'Option 2 — Copy source via CLI',
           paragraphs: [
             'Own every .tsx and .module.css file directly in your repository. Pass --with-agent and --with-behaviors to also copy the runtime Agent Bridge and behavior hooks.',
@@ -131,6 +137,7 @@ npx @superslate/ui add button field input select combobox dialog tabs switch`,
           },
         },
         {
+          id: 'option-3-add-the-coding-agent-skill',
           heading: 'Option 3 — Add the coding agent skill',
           paragraphs: [
             'Give Claude Code, Cursor, Codex, or Antigravity the version-aware workflow skill and reference guides. Local Markdown docs also ship inside node_modules/@superslate/ui/docs/.',
@@ -149,6 +156,7 @@ npx @superslate/ui add button field input select combobox dialog tabs switch`,
       summary: 'Zero-Tailwind CSS Modules powered by semantic OKLCH variables, light/dark modes, and built-in theme presets.',
       blocks: [
         {
+          id: 'modes-theme-presets',
           heading: 'Modes & theme presets',
           paragraphs: [
             'Neutral light and dark OKLCH tokens ship in @superslate/ui/styles.css. Toggle dark mode with class="dark" or data-ui-mode="dark" on <html>. Import @superslate/ui/themes.css to switch presets with data-ui-theme.',
@@ -159,6 +167,7 @@ npx @superslate/ui add button field input select combobox dialog tabs switch`,
           },
         },
         {
+          id: 'stable-styling-hooks',
           heading: 'Stable styling hooks',
           paragraphs: [
             'Every component renders a predictable data-ss-ui="<name>" attribute alongside Zag.js state attributes (data-state, data-highlighted, data-disabled, data-invalid, data-variant, data-size). Target those attributes or override CSS variables rather than coupling to hashed class names.',
@@ -182,6 +191,7 @@ npx @superslate/ui add button field input select combobox dialog tabs switch`,
       rawDocUrl: '/ui/docs/agents.md',
       blocks: [
         {
+          id: 'how-the-agent-bridge-works',
           heading: 'How the Agent Bridge works',
           paragraphs: [
             'Every interactive and form primitive in @superslate/ui registers with an in-memory global registry on mount (with zero extra re-renders when no bridge is active). Calling createAgent() exposes three structured operations: snapshot(), query(), and act().',
@@ -212,6 +222,7 @@ const result = await agent.act({
           },
         },
         {
+          id: 'how-act-resolves-targets',
           heading: 'How act() resolves targets',
           bullets: [
             {label: 'By ref ID', text: 'Exact stable ref returned by snapshot(), e.g. "c4".'},
@@ -223,6 +234,7 @@ const result = await agent.act({
           ],
         },
         {
+          id: 'paginating-large-lists-reading-closed-tabs',
           heading: 'Paginating large lists & reading closed tabs',
           paragraphs: [
             'Lists with more than 10 options omit inline items from snapshot() and report more: <count>. Agents inspect them on demand with query({within, from}), 50 items at a time, or scan closed tabs/accordions with query({closed: true}).',
@@ -244,6 +256,7 @@ const matches = await agent.query({text: 'billing'})`,
       rawDocUrl: '/ui/docs/agents.md',
       blocks: [
         {
+          id: 'three-dom-safety-attributes',
           heading: 'Three DOM safety attributes',
           paragraphs: [
             'Place these attributes on any control or enclosing section. They change no visuals or ARIA for human users — only the Agent Bridge reads them.',
@@ -267,6 +280,7 @@ const matches = await agent.query({text: 'billing'})`,
           },
         },
         {
+          id: 'change-provenance-cancellation',
           heading: 'Change provenance & cancellation',
           paragraphs: [
             'Every @superslate/ui change callback passes a trailing details argument with {source: "user" | "agent" | "programmatic", cancel: () => void}. Calling details.cancel() refuses the change and marks the act() step as failed.',
@@ -287,6 +301,7 @@ const matches = await agent.query({text: 'billing'})`,
           },
         },
         {
+          id: 'observe-agent-only-undo',
           heading: 'Observe & Agent-Only Undo',
           paragraphs: [
             'Track user and agent edits with observe() and createHistory(agent). Call history.undoSource("agent") to revert only what the agent changed while preserving human edits and skipping redacted secrets.',
@@ -316,6 +331,7 @@ const {reverted, skipped} = await history.undoSource('agent')`,
       rawDocUrl: '/ui/docs/agents.md',
       blocks: [
         {
+          id: 'connect-a-webmcp-browser',
           heading: 'Connect a WebMCP browser',
           paragraphs: [
             'registerTools(agent, {allow}) registers act, query, and snapshot on document.modelContext.registerTool with readOnlyHint, untrustedContentHint, and consequentialHint annotations. In browsers without WebMCP, it is a safe no-op.',
@@ -334,12 +350,14 @@ const unregister = registerTools(agent, {
           },
         },
         {
+          id: 'connect-your-own-llm-backend',
           heading: 'Connect your own LLM backend',
           paragraphs: [
             'Pass agentTools (or agent.tools) straight into Vercel AI SDK, OpenAI, Anthropic, or MCP tool schemas, and route tool calls to agent.act, agent.query, and agent.snapshot in the browser.',
           ],
         },
         {
+          id: 'register-custom-widgets-with-useagentcontrol',
           heading: 'Register custom widgets with useAgentControl',
           paragraphs: [
             'Any bespoke widget you build — a star rating, kanban column, color picker, or timeline scrubber — joins the exact same snapshot(), act(), history, and WebMCP bridge with one hook.',
@@ -394,6 +412,7 @@ export function StarRating({label = 'Rating'}: {label?: string}) {
       rawDocUrl: '/ui/docs/behaviors.md',
       blocks: [
         {
+          id: 'why-headless-behaviors',
           heading: 'Why headless behaviors?',
           paragraphs: [
             'Standard component libraries cover dialogs, selects, and tabs, but real products also need icon pickers, spatial grids, command palettes, and custom toolbars. @superslate/ui/behaviors gives both humans and coding agents tested primitives so bespoke UI keeps proper keyboard, focus, RTL, and screen-reader semantics.',
@@ -413,6 +432,7 @@ export function StarRating({label = 'Rating'}: {label?: string}) {
           },
         },
         {
+          id: 'example-spatial-grid-fuzzy-search',
           heading: 'Example — Spatial grid + fuzzy search',
           code: {
             title: 'IconPicker.tsx',
@@ -435,6 +455,7 @@ const nextIndex = spatialMove(cellRects, activeIndex, 'down')`,
       rawDocUrl: '/ui/docs/testing.md',
       blocks: [
         {
+          id: 'prove-agent-readiness-on-every-screen',
           heading: 'Prove agent-readiness on every screen',
           paragraphs: [
             'assertAgentReady() inspects agent.snapshot() and verifies that every mounted interactive control has an accessible name, required controls are present, data-agent-hidden regions did not leak, and data-agent-confirm marks are attached.',
@@ -468,6 +489,7 @@ test('settings screen is accessible and agent-ready', async () => {
           },
         },
         {
+          id: 'supported-wai-aria-patterns-in-checkpattern',
           heading: 'Supported WAI-ARIA patterns in checkPattern()',
           paragraphs: [
             'checkPattern(root, pattern) validates roles, accessible names, required ARIA state attributes, roving tabindex, and aria-controls / aria-labelledby ID references in one call.',
@@ -487,6 +509,7 @@ test('settings screen is accessible and agent-ready', async () => {
       rawDocUrl: '/ui/r/registry.json',
       blocks: [
         {
+          id: 'cli-commands',
           heading: 'CLI commands',
           code: {
             title: 'Terminal',
@@ -502,6 +525,7 @@ npx @superslate/ui info combobox --json`,
           },
         },
         {
+          id: 'static-endpoints',
           heading: 'Static endpoints',
           table: {
             headers: ['Endpoint', 'Description'],
@@ -755,8 +779,8 @@ export function DocsView({
           </section>
         ) : (
           <div className="studio-doc-sections">
-            {activePage.blocks.map((block, idx) => (
-              <section key={idx} className="studio-doc-section">
+            {activePage.blocks.map(block => (
+              <section key={block.id} className="studio-doc-section">
                 {block.heading && <h3 className="studio-doc-h3">{block.heading}</h3>}
                 {block.paragraphs?.map((p, pi) => (
                   <p key={pi} className="studio-doc-p">
@@ -819,10 +843,10 @@ export function DocsView({
                       <span>{block.code.title ?? 'Example'}</span>
                       <button
                         type="button"
-                        className={`studio-copy-btn ${copiedId === `code-${idx}` ? 'copied' : ''}`}
-                        onClick={() => copyText(`code-${idx}`, block.code!.content)}
+                        className={`studio-copy-btn ${copiedId === `code-${activePage.slug}/${block.id}` ? 'copied' : ''}`}
+                        onClick={() => copyText(`code-${activePage.slug}/${block.id}`, block.code!.content)}
                       >
-                        {copiedId === `code-${idx}` ? 'Copied' : 'Copy'}
+                        {copiedId === `code-${activePage.slug}/${block.id}` ? 'Copied' : 'Copy'}
                       </button>
                     </div>
                     <div className="studio-code-body">

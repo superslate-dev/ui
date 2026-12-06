@@ -11,24 +11,12 @@ import {
   InfoIcon,
 } from '../../utils/icons'
 import classes from './toast.module.css'
+import {toaster, type ToastStore} from './toaster'
 
+export type {ToasterOptions, ToastStore} from './toaster'
 export type ToastPlacement = zagToast.Placement
 export type ToastType = zagToast.Type
-export type ToastStore = zagToast.Store<React.ReactNode>
 export type ToastOptions = zagToast.Options<React.ReactNode>
-export type ToasterOptions = zagToast.StoreProps
-
-export function createToaster(options: ToasterOptions = {}): ToastStore {
-  return zagToast.createStore<React.ReactNode>({
-    placement: 'bottom-end',
-    gap: 10,
-    overlap: false,
-    max: 5,
-    ...options,
-  })
-}
-
-export const toaster = createToaster()
 
 const TYPE_ICONS: Record<string, React.ComponentType<{size?: number}>> = {
   success: CheckCircleIcon,

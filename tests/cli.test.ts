@@ -30,7 +30,8 @@ describe('superslate-ui CLI and registry', () => {
       const item = JSON.parse(readFileSync(itemPath, 'utf8')) as {
         files: Array<{path: string; content: string}>
       }
-      expect(item.files.length).toBe(2)
+      expect(item.files.filter(file => file.path.endsWith('.tsx')).length).toBe(1)
+      expect(item.files.filter(file => file.path.endsWith('.module.css')).length).toBe(1)
       for (const file of item.files) {
         expect(file.content.length).toBeGreaterThan(20)
       }
@@ -64,6 +65,7 @@ describe('superslate-ui CLI and registry', () => {
       expect(existsSync(join(workDir, 'src/ui/components/select/Select.tsx'))).toBe(true)
       expect(existsSync(join(workDir, 'src/ui/components/field/Field.tsx'))).toBe(true)
       expect(existsSync(join(workDir, 'src/ui/components/dialog/Dialog.tsx'))).toBe(true)
+      expect(existsSync(join(workDir, 'src/ui/components/dialog/index.ts'))).toBe(true)
       expect(existsSync(join(workDir, 'src/ui/components/command/Command.tsx'))).toBe(true)
 
       const listJson = JSON.parse(

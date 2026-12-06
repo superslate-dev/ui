@@ -191,14 +191,14 @@ export function resolveEntryElement(entry: RegistryEntry): HTMLElement | null {
 
 export function resolveEntryElements(entry: RegistryEntry): HTMLElement[] {
   const cfg = entry.configRef.current
-  const list: HTMLElement[] = []
+  const unique = new Set<HTMLElement>()
   const primary = resolveEntryElement(entry)
-  if (primary) list.push(primary)
+  if (primary) unique.add(primary)
   const extra = cfg.getElements?.() ?? []
   for (const el of extra) {
-    if (el && !list.includes(el)) list.push(el)
+    if (el) unique.add(el)
   }
-  return list
+  return [...unique]
 }
 
 function isSensitiveEl(el: HTMLElement | null): boolean {
@@ -296,9 +296,14 @@ export interface AgentControlHandle {
   emit: (key: string, value: unknown, previous: unknown, reason?: string) => void
 }
 
+export const useIsomorphicLayoutEffect: typeof React.useLayoutEffect =
+  typeof window === 'undefined' ? React.useEffect : React.useLayoutEffect
+
 export function useAgentControl(config: AgentControlConfig): AgentControlHandle {
   const configRef = React.useRef(config)
-  configRef.current = config
+  useIsomorphicLayoutEffect(() => {
+    configRef.current = config
+  })
   const refIdRef = React.useRef<string>('')
 
   React.useEffect(() => {

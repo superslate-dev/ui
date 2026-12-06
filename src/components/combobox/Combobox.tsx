@@ -4,11 +4,12 @@ import {Portal, normalizeProps, useMachine} from '@zag-js/react'
 import {
   createChangeDetails,
   useAgentControl,
+  useIsomorphicLayoutEffect,
   type ChangeDetails,
 } from '../../utils/agent-registry'
 import {cn} from '../../utils/cn'
 import {CheckIcon, ChevronsUpDownIcon, CloseIcon} from '../../utils/icons'
-import {useFieldContext} from '../field/Field'
+import {useFieldControl} from '../field/Field'
 import classes from './combobox.module.css'
 
 export interface ComboboxOption {
@@ -60,10 +61,7 @@ export function Combobox<T extends ComboboxOption = ComboboxOption>({
   'aria-label': ariaLabel,
   className,
 }: ComboboxProps<T>) {
-  const field = useFieldContext()
-  const isInvalid = invalid ?? field?.invalid ?? false
-  const isDisabled = disabled ?? field?.disabled ?? false
-  const isRequired = required ?? field?.required ?? false
+  const {field, isInvalid, isDisabled, isRequired} = useFieldControl({invalid, disabled, required})
   const isControlled = value !== undefined
   const [filterText, setFilterText] = React.useState('')
   const rootRef = React.useRef<HTMLDivElement | null>(null)
@@ -118,7 +116,7 @@ export function Combobox<T extends ComboboxOption = ComboboxOption>({
           return true
         }
         const rawList = Array.isArray(next) ? next : [next]
-        const resolved: string[] = []
+        const resolved = new Set<string>()
         for (const raw of rawList) {
           const str = String(raw ?? '').trim()
           const lower = str.toLowerCase()
@@ -127,11 +125,12 @@ export function Combobox<T extends ComboboxOption = ComboboxOption>({
             items.find(i => !i.disabled && i.label.toLowerCase() === lower) ??
             items.find(i => !i.disabled && i.label.toLowerCase().includes(lower))
           if (!found) return false
-          if (!resolved.includes(found.value)) resolved.push(found.value)
+          resolved.add(found.value)
         }
-        if (resolved.length === 0) return false
+        const values = [...resolved]
+        if (values.length === 0) return false
         setFilterText('')
-        apiRef.current?.setValue(multiple ? resolved : [resolved[0]!])
+        apiRef.current?.setValue(multiple ? values : [values[0]!])
         return true
       },
       setInputValue: (next: unknown) => {
@@ -195,8 +194,10 @@ export function Combobox<T extends ComboboxOption = ComboboxOption>({
     },
   })
   const api = combobox.connect(service, normalizeProps)
-  apiRef.current = api
-  if (isControlled && value !== undefined) prevValueRef.current = value
+  useIsomorphicLayoutEffect(() => {
+    apiRef.current = api
+    if (isControlled && value !== undefined) prevValueRef.current = value
+  })
 
   return (
     <div
@@ -236,36 +237,46 @@ export function Combobox<T extends ComboboxOption = ComboboxOption>({
         </button>
       </div>
 
-      {api.open && (
-        <Portal>
-          <div {...api.getPositionerProps()} className={classes.positioner}>
-            <div
-              {...api.getContentProps()}
-              data-ss-ui="combobox-content"
-              className={classes.content}
-            >
-              {filteredItems.length > 0 ? (
-                filteredItems.map(item => (
-                  <div
-                    key={item.value}
-                    {...api.getItemProps({item})}
-                    className={classes.item}
-                  >
-                    <span {...api.getItemTextProps({item})} className={classes.itemText}>
-                      {item.label}
-                    </span>
-                    <span {...api.getItemIndicatorProps({item})} className={classes.indicator}>
-                      <CheckIcon size={14} />
-                    </span>
-                  </div>
-                ))
-              ) : (
-                <div className={classes.empty}>{emptyText}</div>
-              )}
-            </div>
-          </div>
-        </Portal>
-      )}
+      {api.open && <ComboboxContent api={api} items={filteredItems} emptyText={emptyText} />}
     </div>
+  )
+}
+
+interface ComboboxContentProps {
+  api: ComboboxApi
+  items: ComboboxOption[]
+  emptyText: string
+}
+
+function ComboboxContent({api, items, emptyText}: ComboboxContentProps) {
+  return (
+    <Portal>
+      <div {...api.getPositionerProps()} className={classes.positioner}>
+        <div
+          {...api.getContentProps()}
+          data-ss-ui="combobox-content"
+          className={classes.content}
+        >
+          {items.length > 0 ? (
+            items.map(item => (
+              <div
+                key={item.value}
+                {...api.getItemProps({item})}
+                className={classes.item}
+              >
+                <span {...api.getItemTextProps({item})} className={classes.itemText}>
+                  {item.label}
+                </span>
+                <span {...api.getItemIndicatorProps({item})} className={classes.indicator}>
+                  <CheckIcon size={14} />
+                </span>
+              </div>
+            ))
+          ) : (
+            <div className={classes.empty}>{emptyText}</div>
+          )}
+        </div>
+      </div>
+    </Portal>
   )
 }

@@ -7,6 +7,7 @@ import {
   collectHeadingAndText,
   createChangeDetails,
   useAgentControl,
+  useIsomorphicLayoutEffect,
   type ChangeDetails,
 } from '../../utils/agent-registry'
 import {cn} from '../../utils/cn'
@@ -136,10 +137,10 @@ export function DialogRoot({
     },
   })
   const api = dialog.connect(service, normalizeProps)
-  apiRef.current = api
-  if (isControlled && open !== undefined) {
-    prevOpenRef.current = open
-  }
+  useIsomorphicLayoutEffect(() => {
+    apiRef.current = api
+    if (isControlled && open !== undefined) prevOpenRef.current = open
+  })
 
   const ctx = React.useMemo(() => ({api, triggerRef, contentRef}), [api])
   return <DialogContext.Provider value={ctx}>{children}</DialogContext.Provider>
@@ -263,16 +264,4 @@ export function DialogClose({asChild = false, children, ...props}: DialogClosePr
       {children}
     </button>
   )
-}
-
-export const Dialog = {
-  Root: DialogRoot,
-  Trigger: DialogTrigger,
-  Content: DialogContent,
-  Header: DialogHeader,
-  Title: DialogTitle,
-  Description: DialogDescription,
-  Body: DialogBody,
-  Footer: DialogFooter,
-  Close: DialogClose,
 }

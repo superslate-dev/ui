@@ -60,15 +60,19 @@ export function Command({
     [ranked],
   )
 
+  const firstEnabledIdx = enabledIndices[0] ?? -1
+
   React.useEffect(() => {
-    setActiveIdx(enabledIndices[0] ?? -1)
-    if (query.trim()) {
-      announce(
-        ranked.length === 0
-          ? emptyText
-          : `${ranked.length} ${ranked.length === 1 ? 'command' : 'commands'} found`,
-      )
-    }
+    setActiveIdx(firstEnabledIdx)
+  }, [query, firstEnabledIdx])
+
+  React.useEffect(() => {
+    if (!query.trim()) return
+    announce(
+      ranked.length === 0
+        ? emptyText
+        : `${ranked.length} ${ranked.length === 1 ? 'command' : 'commands'} found`,
+    )
   }, [query, ranked.length, emptyText])
 
   const executeItem = React.useCallback(

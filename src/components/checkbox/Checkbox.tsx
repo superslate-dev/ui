@@ -4,6 +4,7 @@ import {normalizeProps, useMachine} from '@zag-js/react'
 import {
   createChangeDetails,
   useAgentControl,
+  useIsomorphicLayoutEffect,
   type ChangeDetails,
 } from '../../utils/agent-registry'
 import {cn} from '../../utils/cn'
@@ -107,10 +108,10 @@ export function Checkbox({
     },
   })
   const api = checkbox.connect(service, normalizeProps)
-  apiRef.current = api
-  if (isControlled && checked !== undefined) {
-    prevCheckedRef.current = checked
-  }
+  useIsomorphicLayoutEffect(() => {
+    apiRef.current = api
+    if (isControlled && checked !== undefined) prevCheckedRef.current = checked
+  })
 
   const iconSize = size === 'sm' ? 12 : size === 'lg' ? 16 : 14
 

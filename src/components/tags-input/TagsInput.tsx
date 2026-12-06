@@ -4,11 +4,12 @@ import {normalizeProps, useMachine} from '@zag-js/react'
 import {
   createChangeDetails,
   useAgentControl,
+  useIsomorphicLayoutEffect,
   type ChangeDetails,
 } from '../../utils/agent-registry'
 import {cn} from '../../utils/cn'
 import {CloseIcon} from '../../utils/icons'
-import {useFieldContext} from '../field/Field'
+import {useFieldControl} from '../field/Field'
 import classes from './tags-input.module.css'
 
 export interface TagsInputProps {
@@ -27,6 +28,15 @@ export interface TagsInputProps {
   className?: string
 }
 
+function keyedTags(tags: readonly string[]): Array<{tag: string; index: number; key: string}> {
+  const seen = new Map<string, number>()
+  return tags.map((tag, index) => {
+    const occurrence = seen.get(tag) ?? 0
+    seen.set(tag, occurrence + 1)
+    return {tag, index, key: JSON.stringify([tag, occurrence])}
+  })
+}
+
 export function TagsInput({
   value,
   defaultValue = [],
@@ -42,9 +52,7 @@ export function TagsInput({
   'aria-label': ariaLabel,
   className,
 }: TagsInputProps) {
-  const field = useFieldContext()
-  const isInvalid = invalid ?? field?.invalid ?? false
-  const isDisabled = disabled ?? field?.disabled ?? false
+  const {field, isInvalid, isDisabled} = useFieldControl({invalid, disabled})
   const isControlled = value !== undefined
   const rootRef = React.useRef<HTMLDivElement | null>(null)
   const apiRef = React.useRef<ReturnType<typeof tagsInput.connect> | null>(null)
@@ -116,8 +124,10 @@ export function TagsInput({
     },
   })
   const api = tagsInput.connect(service, normalizeProps)
-  apiRef.current = api
-  if (isControlled && value !== undefined) prevValueRef.current = value
+  useIsomorphicLayoutEffect(() => {
+    apiRef.current = api
+    if (isControlled && value !== undefined) prevValueRef.current = value
+  })
 
   return (
     <div
@@ -136,8 +146,8 @@ export function TagsInput({
         {...api.getControlProps()}
         className={cn(classes.control, isInvalid && classes.invalid)}
       >
-        {api.value.map((tag, index) => (
-          <span key={`${tag}-${index}`} {...api.getItemProps({index, value: tag})} className={classes.item}>
+        {keyedTags(api.value).map(({tag, index, key}) => (
+          <span key={key} {...api.getItemProps({index, value: tag})} className={classes.item}>
             <span {...api.getItemPreviewProps({index, value: tag})} className={classes.tag}>
               <span {...api.getItemTextProps({index, value: tag})}>{tag}</span>
               {!isDisabled && !readOnly && (

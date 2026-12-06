@@ -4,6 +4,7 @@ import {normalizeProps, useMachine} from '@zag-js/react'
 import {
   createChangeDetails,
   useAgentControl,
+  useIsomorphicLayoutEffect,
   type AgentOptionItem,
   type ChangeDetails,
 } from '../../utils/agent-registry'
@@ -106,7 +107,7 @@ export function AccordionRoot({
       setValue: (next: unknown) => {
         const raw = Array.isArray(next) ? next : next === '' || next === null ? [] : [next]
         const items = readAccordionItems(rootRef.current)
-        const resolved: string[] = []
+        const resolved = new Set<string>()
         for (const entry of raw) {
           const str = String(entry).trim()
           const lower = str.toLowerCase()
@@ -115,9 +116,10 @@ export function AccordionRoot({
             items.find(i => !i.disabled && i.label.toLowerCase() === lower) ??
             items.find(i => !i.disabled && i.label.toLowerCase().includes(lower))
           if (!found) return false
-          if (!resolved.includes(found.value)) resolved.push(found.value)
+          resolved.add(found.value)
         }
-        apiRef.current?.setValue(multiple ? resolved : resolved.slice(0, 1))
+        const values = [...resolved]
+        apiRef.current?.setValue(multiple ? values : values.slice(0, 1))
         return true
       },
       expand: (target: unknown) => {
@@ -179,10 +181,10 @@ export function AccordionRoot({
     },
   })
   const api = accordion.connect(service, normalizeProps)
-  apiRef.current = api
-  if (isControlled && value !== undefined) {
-    prevValueRef.current = value
-  }
+  useIsomorphicLayoutEffect(() => {
+    apiRef.current = api
+    if (isControlled && value !== undefined) prevValueRef.current = value
+  })
 
   return (
     <AccordionContext.Provider value={api}>
@@ -255,11 +257,4 @@ export function AccordionContent({
       <div className={classes.contentInner}>{children}</div>
     </div>
   )
-}
-
-export const Accordion = {
-  Root: AccordionRoot,
-  Item: AccordionItem,
-  Trigger: AccordionTrigger,
-  Content: AccordionContent,
 }

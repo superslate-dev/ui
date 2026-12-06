@@ -1,10 +1,10 @@
 import * as React from 'react'
 import {mergeRefs, useAgentControl, useIsOwnedTrigger} from '../../utils/agent-registry'
 import {cn} from '../../utils/cn'
+import {buttonClassName, type ButtonSize, type ButtonVariant} from './button-class-name'
 import classes from './button.module.css'
 
-export type ButtonVariant = 'default' | 'secondary' | 'outline' | 'ghost' | 'destructive' | 'link'
-export type ButtonSize = 'sm' | 'md' | 'lg' | 'icon'
+export type {ButtonSize, ButtonVariant} from './button-class-name'
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant
@@ -13,18 +13,6 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   leftIcon?: React.ReactNode
   rightIcon?: React.ReactNode
   ref?: React.Ref<HTMLButtonElement>
-}
-
-export function buttonClassName({
-  variant = 'default',
-  size = 'md',
-  className,
-}: {
-  variant?: ButtonVariant
-  size?: ButtonSize
-  className?: string
-} = {}): string {
-  return cn(classes.root, classes[variant], classes[size], className)
 }
 
 export function Button({

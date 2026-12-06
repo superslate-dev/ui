@@ -8,6 +8,9 @@ type LayerEntry = {
 const layerStack: LayerEntry[] = []
 let nextLayerId = 0
 
+const useIsomorphicLayoutEffect: typeof React.useLayoutEffect =
+  typeof window === 'undefined' ? React.useEffect : React.useLayoutEffect
+
 export interface UseDismissableLayerOptions {
   open: boolean
   onDismiss: () => void
@@ -24,7 +27,9 @@ export function useDismissableLayer({
   closeOnInteractOutside = true,
 }: UseDismissableLayerOptions): void {
   const onDismissRef = React.useRef(onDismiss)
-  onDismissRef.current = onDismiss
+  useIsomorphicLayoutEffect(() => {
+    onDismissRef.current = onDismiss
+  })
 
   React.useEffect(() => {
     if (!open || typeof document === 'undefined') return
@@ -108,7 +113,9 @@ function isEditableTarget(target: EventTarget | null): boolean {
 
 export function useHotkeys(bindings: readonly HotkeyBinding[], enabled = true): void {
   const bindingsRef = React.useRef(bindings)
-  bindingsRef.current = bindings
+  useIsomorphicLayoutEffect(() => {
+    bindingsRef.current = bindings
+  })
 
   React.useEffect(() => {
     if (!enabled || typeof document === 'undefined') return

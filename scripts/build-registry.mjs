@@ -18,7 +18,11 @@ const ITEMS = [
     agentActions: ['setValue', 'expand', 'collapse'],
     dependencies: [`@zag-js/accordion@${ZAG_VERSION}`, `@zag-js/react@${ZAG_VERSION}`],
     registryDependencies: ['utils/cn', 'utils/icons', 'utils/agent-registry'],
-    files: ['src/components/accordion/Accordion.tsx', 'src/components/accordion/accordion.module.css'],
+    files: [
+      'src/components/accordion/Accordion.tsx',
+      'src/components/accordion/index.ts',
+      'src/components/accordion/accordion.module.css',
+    ],
   },
   {
     name: 'alert',
@@ -40,7 +44,11 @@ const ITEMS = [
     agentActions: ['setOpen', 'press'],
     dependencies: [`@zag-js/dialog@${ZAG_VERSION}`, `@zag-js/react@${ZAG_VERSION}`],
     registryDependencies: ['utils/cn', 'utils/slot', 'utils/agent-registry'],
-    files: ['src/components/alert-dialog/AlertDialog.tsx', 'src/components/alert-dialog/alert-dialog.module.css'],
+    files: [
+      'src/components/alert-dialog/AlertDialog.tsx',
+      'src/components/alert-dialog/index.ts',
+      'src/components/alert-dialog/alert-dialog.module.css',
+    ],
   },
   {
     name: 'avatar',
@@ -73,7 +81,11 @@ const ITEMS = [
     agentActions: [],
     dependencies: [],
     registryDependencies: ['utils/cn', 'utils/icons'],
-    files: ['src/components/breadcrumb/Breadcrumb.tsx', 'src/components/breadcrumb/breadcrumb.module.css'],
+    files: [
+      'src/components/breadcrumb/Breadcrumb.tsx',
+      'src/components/breadcrumb/index.ts',
+      'src/components/breadcrumb/breadcrumb.module.css',
+    ],
   },
   {
     name: 'button',
@@ -84,7 +96,11 @@ const ITEMS = [
     agentActions: ['press'],
     dependencies: [],
     registryDependencies: ['utils/cn', 'utils/agent-registry'],
-    files: ['src/components/button/Button.tsx', 'src/components/button/button.module.css'],
+    files: [
+      'src/components/button/Button.tsx',
+      'src/components/button/button-class-name.ts',
+      'src/components/button/button.module.css',
+    ],
   },
   {
     name: 'card',
@@ -117,7 +133,11 @@ const ITEMS = [
     agentActions: ['setOpen'],
     dependencies: [`@zag-js/collapsible@${ZAG_VERSION}`, `@zag-js/react@${ZAG_VERSION}`],
     registryDependencies: ['utils/cn', 'utils/icons', 'utils/slot', 'utils/agent-registry'],
-    files: ['src/components/collapsible/Collapsible.tsx', 'src/components/collapsible/collapsible.module.css'],
+    files: [
+      'src/components/collapsible/Collapsible.tsx',
+      'src/components/collapsible/index.ts',
+      'src/components/collapsible/collapsible.module.css',
+    ],
   },
   {
     name: 'combobox',
@@ -150,7 +170,11 @@ const ITEMS = [
     agentActions: ['setOpen', 'press'],
     dependencies: [`@zag-js/dialog@${ZAG_VERSION}`, `@zag-js/react@${ZAG_VERSION}`],
     registryDependencies: ['utils/cn', 'utils/icons', 'utils/slot', 'utils/agent-registry'],
-    files: ['src/components/dialog/Dialog.tsx', 'src/components/dialog/dialog.module.css'],
+    files: [
+      'src/components/dialog/Dialog.tsx',
+      'src/components/dialog/index.ts',
+      'src/components/dialog/dialog.module.css',
+    ],
   },
   {
     name: 'drawer',
@@ -161,7 +185,11 @@ const ITEMS = [
     agentActions: ['setOpen', 'press'],
     dependencies: [`@zag-js/dialog@${ZAG_VERSION}`, `@zag-js/react@${ZAG_VERSION}`],
     registryDependencies: ['utils/cn', 'utils/icons', 'utils/slot', 'utils/agent-registry'],
-    files: ['src/components/drawer/Drawer.tsx', 'src/components/drawer/drawer.module.css'],
+    files: [
+      'src/components/drawer/Drawer.tsx',
+      'src/components/drawer/index.ts',
+      'src/components/drawer/drawer.module.css',
+    ],
   },
   {
     name: 'empty-state',
@@ -183,7 +211,11 @@ const ITEMS = [
     agentActions: [],
     dependencies: [],
     registryDependencies: ['utils/cn'],
-    files: ['src/components/field/Field.tsx', 'src/components/field/field.module.css'],
+    files: [
+      'src/components/field/Field.tsx',
+      'src/components/field/index.ts',
+      'src/components/field/field.module.css',
+    ],
   },
   {
     name: 'input',
@@ -216,7 +248,11 @@ const ITEMS = [
     agentActions: ['setOpen', 'press'],
     dependencies: [`@zag-js/menu@${ZAG_VERSION}`, `@zag-js/react@${ZAG_VERSION}`],
     registryDependencies: ['utils/cn', 'utils/slot', 'utils/agent-registry'],
-    files: ['src/components/menu/Menu.tsx', 'src/components/menu/menu.module.css'],
+    files: [
+      'src/components/menu/Menu.tsx',
+      'src/components/menu/index.ts',
+      'src/components/menu/menu.module.css',
+    ],
   },
   {
     name: 'number-input',
@@ -260,7 +296,11 @@ const ITEMS = [
     agentActions: ['setOpen', 'press'],
     dependencies: [`@zag-js/popover@${ZAG_VERSION}`, `@zag-js/react@${ZAG_VERSION}`],
     registryDependencies: ['utils/cn', 'utils/icons', 'utils/slot', 'utils/agent-registry'],
-    files: ['src/components/popover/Popover.tsx', 'src/components/popover/popover.module.css'],
+    files: [
+      'src/components/popover/Popover.tsx',
+      'src/components/popover/index.ts',
+      'src/components/popover/popover.module.css',
+    ],
   },
   {
     name: 'progress',
@@ -293,7 +333,11 @@ const ITEMS = [
     agentActions: ['setValue', 'clear', 'setOpen'],
     dependencies: [`@zag-js/select@${ZAG_VERSION}`, `@zag-js/react@${ZAG_VERSION}`],
     registryDependencies: ['utils/cn', 'utils/icons', 'utils/agent-registry', 'field'],
-    files: ['src/components/select/Select.tsx', 'src/components/select/select.module.css'],
+    files: [
+      'src/components/select/Select.tsx',
+      'src/components/select/index.ts',
+      'src/components/select/select.module.css',
+    ],
   },
   {
     name: 'separator',
@@ -359,7 +403,11 @@ const ITEMS = [
     agentActions: ['setValue'],
     dependencies: [`@zag-js/tabs@${ZAG_VERSION}`, `@zag-js/react@${ZAG_VERSION}`],
     registryDependencies: ['utils/cn', 'utils/agent-registry'],
-    files: ['src/components/tabs/Tabs.tsx', 'src/components/tabs/tabs.module.css'],
+    files: [
+      'src/components/tabs/Tabs.tsx',
+      'src/components/tabs/index.ts',
+      'src/components/tabs/tabs.module.css',
+    ],
   },
   {
     name: 'tags-input',
@@ -381,7 +429,11 @@ const ITEMS = [
     agentActions: ['dismiss'],
     dependencies: [`@zag-js/toast@${ZAG_VERSION}`, `@zag-js/react@${ZAG_VERSION}`],
     registryDependencies: ['utils/cn', 'utils/icons', 'utils/agent-registry'],
-    files: ['src/components/toast/Toast.tsx', 'src/components/toast/toast.module.css'],
+    files: [
+      'src/components/toast/Toast.tsx',
+      'src/components/toast/toaster.ts',
+      'src/components/toast/toast.module.css',
+    ],
   },
   {
     name: 'tooltip',
@@ -392,7 +444,11 @@ const ITEMS = [
     agentActions: ['close'],
     dependencies: [`@zag-js/tooltip@${ZAG_VERSION}`, `@zag-js/react@${ZAG_VERSION}`],
     registryDependencies: ['utils/cn', 'utils/slot', 'utils/agent-registry'],
-    files: ['src/components/tooltip/Tooltip.tsx', 'src/components/tooltip/tooltip.module.css'],
+    files: [
+      'src/components/tooltip/Tooltip.tsx',
+      'src/components/tooltip/index.ts',
+      'src/components/tooltip/tooltip.module.css',
+    ],
   },
 ]
 
@@ -459,7 +515,10 @@ const componentRecords = ITEMS.map(item => {
     path: relPath.replace(/^src\//, ''),
     content: readSource(relPath),
   }))
-  const tsx = files.find(f => f.path.endsWith('.tsx'))?.content ?? ''
+  const scripts = files
+    .filter(f => f.path.endsWith('.ts') || f.path.endsWith('.tsx'))
+    .map(f => f.content)
+    .join('\n')
   return {
     $schema: 'https://superslate.dev/ui/r/schema.json',
     name: item.name,
@@ -468,7 +527,7 @@ const componentRecords = ITEMS.map(item => {
     zag: item.zag,
     description: item.description,
     agentActions: item.agentActions,
-    exports: extractExports(tsx),
+    exports: extractExports(scripts),
     dependencies: item.dependencies,
     registryDependencies: item.registryDependencies,
     files,

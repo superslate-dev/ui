@@ -4,6 +4,7 @@ import {normalizeProps, useMachine} from '@zag-js/react'
 import {
   createChangeDetails,
   useAgentControl,
+  useIsomorphicLayoutEffect,
   type AgentOptionItem,
   type ChangeDetails,
 } from '../../utils/agent-registry'
@@ -134,10 +135,10 @@ export function TabsRoot({
     },
   })
   const api = tabs.connect(service, normalizeProps)
-  apiRef.current = api
-  if (isControlled && value !== undefined) {
-    prevValueRef.current = value
-  }
+  useIsomorphicLayoutEffect(() => {
+    apiRef.current = api
+    if (isControlled && value !== undefined) prevValueRef.current = value
+  })
 
   const ctx = React.useMemo(() => ({api, variant}), [api, variant])
 
@@ -201,11 +202,4 @@ export function TabsContent({value, className, children, ...props}: TabsContentP
       {children}
     </div>
   )
-}
-
-export const Tabs = {
-  Root: TabsRoot,
-  List: TabsList,
-  Trigger: TabsTrigger,
-  Content: TabsContent,
 }

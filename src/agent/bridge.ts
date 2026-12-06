@@ -263,10 +263,11 @@ function sanitizeState(
 function visibleActionsOf(entry: RegistryEntry, disabled: boolean, readOnly: boolean): string[] {
   if (disabled || readOnly) return []
   const names = Object.keys(entry.configRef.current.actions)
+  const nameSet = new Set(names)
   return names.filter(name => {
     const aliases = ACTION_SYNONYMS[name]
     if (!aliases) return true
-    return !aliases.some(primary => names.includes(primary))
+    return !aliases.some(primary => nameSet.has(primary))
   })
 }
 
@@ -672,7 +673,8 @@ export function createAgent(options: AgentBridgeOptions = {}): AgentBridge {
         const prioritized = sectionParts.length > 1
           ? sections.filter(s => !s.active && matchesWords(s.label, sectionParts[0]!))
           : sections.filter(s => !s.active)
-        const rest = sections.filter(s => !s.active && !prioritized.includes(s))
+        const prioritizedSet = new Set(prioritized)
+        const rest = sections.filter(s => !s.active && !prioritizedSet.has(s))
         for (const sec of [...prioritized, ...rest]) {
           await runAsAgent(() => sec.open())
           await flushUi()

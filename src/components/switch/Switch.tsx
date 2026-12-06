@@ -4,6 +4,7 @@ import {normalizeProps, useMachine} from '@zag-js/react'
 import {
   createChangeDetails,
   useAgentControl,
+  useIsomorphicLayoutEffect,
   type ChangeDetails,
 } from '../../utils/agent-registry'
 import {cn} from '../../utils/cn'
@@ -104,10 +105,10 @@ export function Switch({
     },
   })
   const api = zagSwitch.connect(service, normalizeProps)
-  apiRef.current = api
-  if (isControlled && checked !== undefined) {
-    prevCheckedRef.current = checked
-  }
+  useIsomorphicLayoutEffect(() => {
+    apiRef.current = api
+    if (isControlled && checked !== undefined) prevCheckedRef.current = checked
+  })
 
   const hiddenInputProps = api.getHiddenInputProps()
   const zagInternalEvent = Symbol.for('zag.changeEvent')

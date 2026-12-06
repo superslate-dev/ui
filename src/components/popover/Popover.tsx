@@ -8,6 +8,7 @@ import {
   collectHeadingAndText,
   createChangeDetails,
   useAgentControl,
+  useIsomorphicLayoutEffect,
   type ChangeDetails,
 } from '../../utils/agent-registry'
 import {cn} from '../../utils/cn'
@@ -139,10 +140,10 @@ export function PopoverRoot({
     },
   })
   const api = popover.connect(service, normalizeProps)
-  apiRef.current = api
-  if (isControlled && open !== undefined) {
-    prevOpenRef.current = open
-  }
+  useIsomorphicLayoutEffect(() => {
+    apiRef.current = api
+    if (isControlled && open !== undefined) prevOpenRef.current = open
+  })
 
   const ctx = React.useMemo(() => ({api, triggerRef, contentRef}), [api])
   return <PopoverContext.Provider value={ctx}>{children}</PopoverContext.Provider>
@@ -260,14 +261,4 @@ export function PopoverClose({
       {children ?? <CloseIcon size={14} />}
     </button>
   )
-}
-
-export const Popover = {
-  Root: PopoverRoot,
-  Trigger: PopoverTrigger,
-  Content: PopoverContent,
-  Header: PopoverHeader,
-  Title: PopoverTitle,
-  Description: PopoverDescription,
-  Close: PopoverClose,
 }

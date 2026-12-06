@@ -5,6 +5,7 @@ import {
   AgentTriggerOwner,
   createChangeDetails,
   useAgentControl,
+  useIsomorphicLayoutEffect,
   type ChangeDetails,
 } from '../../utils/agent-registry'
 import {cn} from '../../utils/cn'
@@ -109,8 +110,10 @@ export function CollapsibleRoot({
     },
   })
   const api = collapsible.connect(service, normalizeProps)
-  apiRef.current = api
-  if (isControlled && open !== undefined) prevOpenRef.current = open
+  useIsomorphicLayoutEffect(() => {
+    apiRef.current = api
+    if (isControlled && open !== undefined) prevOpenRef.current = open
+  })
 
   const ctx = React.useMemo(() => ({api, triggerRef}), [api])
 
@@ -184,10 +187,4 @@ export function CollapsibleContent({
       <div className={classes.inner}>{children}</div>
     </div>
   )
-}
-
-export const Collapsible = {
-  Root: CollapsibleRoot,
-  Trigger: CollapsibleTrigger,
-  Content: CollapsibleContent,
 }

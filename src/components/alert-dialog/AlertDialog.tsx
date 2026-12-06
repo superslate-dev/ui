@@ -7,6 +7,7 @@ import {
   collectHeadingAndText,
   createChangeDetails,
   useAgentControl,
+  useIsomorphicLayoutEffect,
   type ChangeDetails,
 } from '../../utils/agent-registry'
 import {cn} from '../../utils/cn'
@@ -126,10 +127,10 @@ export function AlertDialogRoot({
     },
   })
   const api = dialog.connect(service, normalizeProps)
-  apiRef.current = api
-  if (isControlled && open !== undefined) {
-    prevOpenRef.current = open
-  }
+  useIsomorphicLayoutEffect(() => {
+    apiRef.current = api
+    if (isControlled && open !== undefined) prevOpenRef.current = open
+  })
 
   const ctx = React.useMemo(() => ({api, triggerRef, contentRef}), [api])
   return <AlertDialogContext.Provider value={ctx}>{children}</AlertDialogContext.Provider>
@@ -256,16 +257,4 @@ export function AlertDialogAction({
       {children}
     </button>
   )
-}
-
-export const AlertDialog = {
-  Root: AlertDialogRoot,
-  Trigger: AlertDialogTrigger,
-  Content: AlertDialogContent,
-  Header: AlertDialogHeader,
-  Title: AlertDialogTitle,
-  Description: AlertDialogDescription,
-  Footer: AlertDialogFooter,
-  Cancel: AlertDialogCancel,
-  Action: AlertDialogAction,
 }

@@ -17,6 +17,39 @@ export function useFieldContext(): FieldContextValue | null {
   return React.useContext(FieldContext)
 }
 
+export interface FieldControlOptions {
+  invalid?: boolean
+  disabled?: boolean
+  required?: boolean
+  'aria-describedby'?: string
+}
+
+export interface FieldControlState {
+  field: FieldContextValue | null
+  isInvalid: boolean
+  isDisabled: boolean
+  isRequired: boolean
+  describedBy: string | undefined
+}
+
+export function useFieldControl({
+  invalid,
+  disabled,
+  required,
+  'aria-describedby': ariaDescribedBy,
+}: FieldControlOptions): FieldControlState {
+  const field = useFieldContext()
+  const isInvalid = invalid ?? field?.invalid ?? false
+  const fieldDescribedBy = field ? (isInvalid ? field.errorId : field.descriptionId) : undefined
+  return {
+    field,
+    isInvalid,
+    isDisabled: disabled ?? field?.disabled ?? false,
+    isRequired: required ?? field?.required ?? false,
+    describedBy: ariaDescribedBy ?? fieldDescribedBy,
+  }
+}
+
 export interface FieldRootProps extends React.HTMLAttributes<HTMLDivElement> {
   id?: string
   invalid?: boolean
@@ -105,11 +138,4 @@ export function FieldError({id, className, ...props}: React.HTMLAttributes<HTMLP
       {...props}
     />
   )
-}
-
-export const Field = {
-  Root: FieldRoot,
-  Label: FieldLabel,
-  Description: FieldDescription,
-  Error: FieldError,
 }

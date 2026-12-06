@@ -4,6 +4,7 @@ import {normalizeProps, useMachine} from '@zag-js/react'
 import {
   createChangeDetails,
   useAgentControl,
+  useIsomorphicLayoutEffect,
   type ChangeDetails,
 } from '../../utils/agent-registry'
 import {cn} from '../../utils/cn'
@@ -113,8 +114,10 @@ export function Slider({
     onValueChangeEnd: details => onValueChangeEnd?.(details.value),
   })
   const api = slider.connect(service, normalizeProps)
-  apiRef.current = api
-  if (isControlled && value !== undefined) prevValueRef.current = value
+  useIsomorphicLayoutEffect(() => {
+    apiRef.current = api
+    if (isControlled && value !== undefined) prevValueRef.current = value
+  })
 
   const valueDisplay = formatValue ? formatValue(api.value) : api.value.join(' – ')
 
@@ -143,11 +146,14 @@ export function Slider({
         <div {...api.getTrackProps()} className={classes.track}>
           <div {...api.getRangeProps()} className={classes.range} />
         </div>
-        {api.value.map((_, index) => (
-          <div key={index} {...api.getThumbProps({index})} className={classes.thumb}>
-            <input {...api.getHiddenInputProps({index})} />
-          </div>
-        ))}
+        {api.value.map((_, index) => {
+          const thumbProps = api.getThumbProps({index})
+          return (
+            <div key={thumbProps.id} {...thumbProps} className={classes.thumb}>
+              <input {...api.getHiddenInputProps({index})} />
+            </div>
+          )
+        })}
       </div>
     </div>
   )
