@@ -24,7 +24,7 @@ export default defineConfig({
       fileName: (format, entryName) => (format === 'es' ? `${entryName}.js` : `${entryName}.cjs`),
       cssFileName: 'components',
     },
-    rollupOptions: {
+    rolldownOptions: {
       output: {
         banner: "'use client';",
       },
