@@ -101,7 +101,7 @@ Verify WAI-ARIA contracts (`checkPattern`) and agent-readiness (`assertAgentRead
 
 ### Interactive Primitives (22)
 
-- **Zag.js 1.48 (21):** `accordion`, `alert-dialog`, `checkbox`, `collapsible`, `combobox`, `dialog`, `drawer`, `menu`, `number-input`, `pagination`, `pin-input`, `popover`, `progress`, `radio-group`, `select`, `slider`, `switch`, `tabs`, `tags-input`, `toast`, `tooltip`
+- **Zag.js 1.49 (21):** `accordion`, `alert-dialog`, `checkbox`, `collapsible`, `combobox`, `dialog`, `drawer`, `menu`, `number-input`, `pagination`, `pin-input`, `popover`, `progress`, `radio-group`, `select`, `slider`, `switch`, `tabs`, `tags-input`, `toast`, `tooltip`
 - **Behavior-composed (1):** `command`
 
 ### Core Form & Presentation Primitives (13)

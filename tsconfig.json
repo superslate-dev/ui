@@ -12,6 +12,7 @@
     "skipLibCheck": true,
     "isolatedModules": true,
     "resolveJsonModule": true,
+    "types": ["bun", "node", "vite/client"],
     "noEmit": true
   },
   "include": ["src", "studio", "tests"]

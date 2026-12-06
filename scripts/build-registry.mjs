@@ -6,7 +6,7 @@ const here = dirname(fileURLToPath(import.meta.url))
 const rootDir = join(here, '..')
 const pkg = JSON.parse(readFileSync(join(rootDir, 'package.json'), 'utf8'))
 
-const ZAG_VERSION = pkg.dependencies['@zag-js/react'] ?? '1.48.0'
+const ZAG_VERSION = pkg.dependencies['@zag-js/react'] ?? '1.49.0'
 
 const ITEMS = [
   {

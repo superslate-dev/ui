@@ -211,7 +211,7 @@ export function App() {
             <div className="studio-intro">
               <div className="studio-intro-copy">
                 <span className="studio-spec">
-                  @SUPERSLATE/UI v{registryData.version} · ZAG.JS 1.48 · AGENT BRIDGE + WEBMCP · ZERO TAILWIND · MIT
+                  @SUPERSLATE/UI v{registryData.version} · ZAG.JS 1.49 · AGENT BRIDGE + WEBMCP · ZERO TAILWIND · MIT
                 </span>
                 <h1 className="studio-title">Agent-ready Zag.js primitives. Plain CSS Modules.</h1>
                 <p className="studio-lede">

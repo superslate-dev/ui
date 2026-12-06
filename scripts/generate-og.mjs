@@ -341,7 +341,7 @@ const html = `<!doctype html>
     </div>
     <div class="right">
       <div class="panel-head">
-        <span>PRIMITIVES · ZAG.JS 1.48</span>
+        <span>PRIMITIVES · ZAG.JS 1.49</span>
         <span class="live"><span class="dot"></span>35 COMPONENTS</span>
       </div>
       <div class="board">

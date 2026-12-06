@@ -61,7 +61,7 @@ function buildStaticDocs(version: string, items: DocsRegistryItem[]): DocPage[] 
           bullets: [
             {
               label: 'Styled Zag.js primitives',
-              text: '21 Zag.js 1.48 state-machine components, 1 behavior-composed Command palette, and 13 core form/presentation primitives.',
+              text: '21 Zag.js 1.49 state-machine components, 1 behavior-composed Command palette, and 13 core form/presentation primitives.',
             },
             {
               label: 'Runtime Agent Bridge + WebMCP',
