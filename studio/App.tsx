@@ -534,6 +534,7 @@ function StudioFooter() {
         <span>© {new Date().getFullYear()} Supercollective · MIT open source</span>
         <div className="studio-footer-links">
           <a href="https://superslate.dev/?ref=ui">Superslate</a>
+          <a href="https://docs.superslate.dev/">Docs</a>
           <a href="https://superslate.dev/avatars/">Avatars</a>
           <a href="/ui/llms.txt">llms.txt</a>
           <a href="/ui/r/registry.json">registry.json</a>
