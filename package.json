@@ -109,7 +109,7 @@
     "build:studio": "bun run build:registry && vite build",
     "dev": "bun run build:registry && vite --host",
     "preview": "vite preview --host",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "bun check --no-script",
     "test": "bun test --parallel --randomize",
     "smoke": "node scripts/smoke.mjs",
     "preview:og": "node scripts/generate-og.mjs",
