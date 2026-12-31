@@ -1,4 +1,4 @@
-import {readdirSync} from 'node:fs'
+import {readFileSync, readdirSync} from 'node:fs'
 import {join} from 'node:path'
 import * as React from 'react'
 import {afterAll, afterEach, beforeAll, describe, expect, test} from 'bun:test'
@@ -14,13 +14,17 @@ import {
   Input,
   Menu,
   NumberInput,
+  Pagination,
   PinInput,
   Select,
+  Slider,
   Switch,
+  Table,
   Tabs,
   TagsInput,
   Toaster,
   createToaster,
+  type TableSort,
 } from '../src/index'
 import {createAgent, registerTools, type AgentActResult, type AgentAllowCallback} from '../src/agent'
 import {assertAgentReady, resetAgentRegistry} from '../src/testing'
@@ -360,6 +364,136 @@ describe('what act reports back', () => {
     expect(text).toContain('API key created')
     expect(text).not.toContain('sk_live_123')
     expect(text).not.toContain('trace 9f2')
+  })
+})
+
+describe('why a value was refused', () => {
+  test.each([
+    ['Seats', 'setValue', 99, '"Seats" needs a number from 1 to 50, got 99.'],
+    ['Seats', 'setValue', 'many', '"Seats" needs a number from 1 to 50, got "many".'],
+    ['Budget', 'setValue', -5, '"Budget" needs a number of 0 or more, got -5.'],
+    ['Volume', 'setValue', [20, 140], '"Volume" needs a number from 0 to 100, got 140.'],
+    ['Members pages', 'setPage', 9, '"Members pages" needs a whole page number from 1 to 5, got 9.'],
+    ['Members pages', 'prevPage', undefined, '"Members pages" has no previous page. It is on page 1 of 5.'],
+    ['Region', 'setValue', 'Mars', '"Mars" is not an option in "Region". Available: EU Central, AP South.'],
+    ['Region', 'setValue', 'Tokyo', '"Tokyo" is disabled in "Region". Available: EU Central, AP South.'],
+    ['Auto renew', 'setChecked', 'yes', '"Auto renew" needs true or false for setChecked, got "yes".'],
+  ])('%s %s %p', async (ref, action, value, message) => {
+    await dom.render(
+      <div>
+        <NumberInput aria-label="Seats" min={1} max={50} defaultValue="4" />
+        <NumberInput aria-label="Budget" min={0} defaultValue="10" />
+        <Slider aria-label="Volume" defaultValue={[10, 40]} />
+        <Pagination aria-label="Members pages" count={48} />
+        <Select.Root
+          aria-label="Region"
+          items={[...REGIONS, {label: 'Tokyo', value: 'tokyo', disabled: true}]}
+        >
+          <Select.Trigger />
+          <Select.Content />
+        </Select.Root>
+        <Switch label="Auto renew" />
+      </div>,
+    )
+    const args = value === undefined ? [] : [value]
+    const result = await outsideReactAct(() => createAgent().act({steps: [{ref, action, args}]}))
+    expect(result.ok).toBe(false)
+    expect(result.error?.message).toBe(message)
+    expect(result.changes).toEqual([])
+  })
+})
+
+describe('Table', () => {
+  function Members({locked = false}: {locked?: boolean}) {
+    const [sort, setSort] = React.useState<TableSort>('none')
+    return (
+      <div>
+        <Input aria-label="Name" />
+        <Table.Root aria-label="Members">
+          <Table.Header>
+            <Table.Row>
+              <Table.Head
+                sort={sort}
+                onSortChange={(next, details) => (locked ? details.cancel() : setSort(next))}
+              >
+                Name
+              </Table.Head>
+              <Table.Head>Role</Table.Head>
+            </Table.Row>
+          </Table.Header>
+          <Table.Body>
+            <Table.Row selected>
+              <Table.Head scope="row">Maya Lin</Table.Head>
+              <Table.Cell><Button>Remove</Button></Table.Cell>
+            </Table.Row>
+          </Table.Body>
+        </Table.Root>
+      </div>
+    )
+  }
+
+  test('a sortable header toggles by click and reports aria-sort', async () => {
+    const container = await dom.render(<Members />)
+    const [name, role] = Array.from(container.querySelectorAll('thead th'))
+    expect(name!.hasAttribute('aria-sort')).toBe(false)
+    expect(role!.querySelector('button')).toBeNull()
+    for (const expected of ['ascending', 'descending', 'ascending']) {
+      await React.act(async () => name!.querySelector('button')!.click())
+      expect(name!.getAttribute('aria-sort')).toBe(expected)
+    }
+  })
+
+  test('agents sort by column name, reach a row button by row text, and keep "Name" for the input', async () => {
+    const container = await dom.render(<Members />)
+    const agent = createAgent()
+    const result = await outsideReactAct(() =>
+      agent.act({
+        steps: [
+          {ref: 'Name', action: 'setValue', args: ['Atlas']},
+          {ref: 'Sort by Name', action: 'setValue', args: ['descending']},
+          {ref: 'Maya Lin', action: 'press'},
+        ],
+      }),
+    )
+    expect(result.ok, result.error?.message).toBe(true)
+    expect(container.querySelector('input')!.value).toBe('Atlas')
+    expect(container.querySelector('thead th')!.getAttribute('aria-sort')).toBe('descending')
+    expect(agent.snapshot().find(c => c.component === 'table-sort')?.section).toBe('Members')
+  })
+
+  test('the app can refuse a sort', async () => {
+    const container = await dom.render(<Members locked />)
+    const result = await outsideReactAct(() =>
+      createAgent().act({steps: [{ref: 'Sort by Name', action: 'setValue', args: ['ascending']}]}),
+    )
+    expect(result.ok).toBe(false)
+    expect(container.querySelector('thead th')!.hasAttribute('aria-sort')).toBe(false)
+  })
+})
+
+describe('option checkmarks', () => {
+  test.each(['select', 'combobox'])('%s shows one only on the chosen option', async name => {
+    const props = {items: REGIONS, defaultValue: ['ap'], 'aria-label': 'Region'}
+    const container = await dom.render(
+      name === 'select' ? (
+        <Select.Root {...props}><Select.Trigger /><Select.Content /></Select.Root>
+      ) : (
+        <Combobox {...props} />
+      ),
+    )
+    const css = readFileSync(join(import.meta.dir, `../src/components/${name}/${name}.module.css`), 'utf8')
+    const style = document.createElement('style')
+    style.textContent = css.replaceAll('.indicator', '[data-part="item-indicator"]')
+    document.body.appendChild(style)
+    await React.act(async () => {
+      container.querySelector<HTMLElement>('[data-part="trigger"]')!.click()
+      await new Promise(resolve => setTimeout(resolve, 20))
+    })
+    const shown = Array.from(document.querySelectorAll('[data-part="item"]'))
+      .filter(item => getComputedStyle(item.querySelector('[data-part="item-indicator"]')!).display !== 'none')
+      .map(item => item.textContent)
+    expect(document.querySelectorAll('[data-part="item"]').length).toBe(2)
+    expect(shown).toEqual(['AP South'])
   })
 })
 

@@ -395,6 +395,21 @@ const ITEMS = [
     files: ['src/components/switch/Switch.tsx', 'src/components/switch/switch.module.css'],
   },
   {
+    name: 'table',
+    title: 'Table',
+    category: 'core',
+    zag: null,
+    description: 'Semantic data table with sortable headers, sticky header, row selection styling, and keyboard-scrollable overflow.',
+    agentActions: ['setValue', 'press'],
+    dependencies: [],
+    registryDependencies: ['utils/cn', 'utils/icons', 'utils/agent-registry'],
+    files: [
+      'src/components/table/Table.tsx',
+      'src/components/table/index.ts',
+      'src/components/table/table.module.css',
+    ],
+  },
+  {
     name: 'tabs',
     title: 'Tabs',
     category: 'interactive',
@@ -495,6 +510,13 @@ const NOTES = {
     'Name it with `Field.Label`, or with `aria-label` on `Select.Root` when there is no `Field`.',
   ],
   slider: ['`value` is an array: one number for a single thumb, two for a range.'],
+  table: [
+    'The table does not sort, filter, or page your data. `onSortChange` tells you the next order, and you sort the rows.',
+    'Pass `onSortChange` to make a `Table.Head` sortable. Give `sort` to the sorted column only.',
+    'Use `Table.Head scope="row"` for the cell that names each row.',
+    '`className` and `maxHeight` go on the scroll container. Other props go on the `<table>`. `stickyHeader` needs a `maxHeight`.',
+    'Agents find a sortable header as "Sort by <column>" and set it to `ascending`, `descending`, or `none`. They reach controls inside a row by the text of that row.',
+  ],
   toast: [
     'Render one `<Toaster />` near the app root, then call `toaster` from anywhere, including outside React.',
     'Methods: `toaster.success`, `error`, `warning`, `info`, `loading`, `promise`, `update(id, options)`, and `dismiss(id?)`.',
@@ -717,7 +739,7 @@ const agent = createAgent({
 \`act\` stops at the first step that fails and returns:
 
 - \`ok\`: \`true\` when every step ran and no press produced a field error. Pressing Save on an invalid form returns \`false\`.
-- \`error\`: which step failed and why.
+- \`error\`: which step failed and why. A rejected value names the accepted range or the available options.
 - \`invalid\`: every field showing an error, as \`{ref, component, label, message}\`. Errors come from \`Field.Error\` or \`aria-invalid\`, so custom controls are covered too.
 - \`messages\`: alerts and toasts that appeared during the task, as \`{component, tone, text}\`. A failed payment can leave \`ok\` as \`true\`, so read these.
 - \`pending\`: controls that are still loading.
@@ -805,7 +827,7 @@ useAgentControl({
 })
 \`\`\`
 
-- Return \`false\` from an action to reject it.
+- Return \`false\` from an action to reject it. Return \`min\` and \`max\` from \`getState\`, or options from \`getItems\`, and the error names them. Throw an \`Error\` to use your own message.
 - Return \`{pending: true}\` from \`getState\` while loading, so \`act\` waits.
 - Return \`getMessages: () => [{id, text, tone}]\` from controls that announce results, so \`act\` reports them.
 `

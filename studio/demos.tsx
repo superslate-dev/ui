@@ -38,12 +38,14 @@ import {
   Slider,
   Spinner,
   Switch,
+  Table,
   Tabs,
   TagsInput,
   Textarea,
   Tooltip,
   toaster,
   type CheckedState,
+  type TableSort,
 } from '../src/index'
 
 export interface ComponentDemoSpec {
@@ -71,7 +73,7 @@ function AccordionDemo() {
         <Accordion.Item value="dual">
           <Accordion.Trigger>npm package or copy-paste CLI?</Accordion.Trigger>
           <Accordion.Content>
-            Both ship from one source tree. Install @superslate/ui from npm or run npx @superslate/ui
+            Both ship from the same code. Install @superslate/ui from npm or run npx @superslate/ui
             add accordion to own the TSX and CSS directly.
           </Accordion.Content>
         </Accordion.Item>
@@ -562,6 +564,63 @@ function SwitchDemo() {
   )
 }
 
+const USAGE_ROWS = [
+  {project: 'Atlas API', region: 'EU Central', requests: 48210, status: 'Healthy'},
+  {project: 'Billing worker', region: 'AP South', requests: 9120, status: 'Healthy'},
+  {project: 'Docs search', region: 'US East', requests: 21874, status: 'Degraded'},
+  {project: 'Email queue', region: 'EU Central', requests: 1306, status: 'Healthy'},
+]
+
+function TableDemo() {
+  const [sort, setSort] = React.useState<{key: 'project' | 'requests'; order: TableSort}>({
+    key: 'requests',
+    order: 'descending',
+  })
+  const rows = [...USAGE_ROWS]
+  if (sort.order !== 'none') {
+    const direction = sort.order === 'ascending' ? 1 : -1
+    rows.sort((a, b) =>
+      direction *
+      (sort.key === 'requests' ? a.requests - b.requests : a.project.localeCompare(b.project)),
+    )
+  }
+  const sortProps = (key: 'project' | 'requests') => ({
+    sort: sort.key === key ? sort.order : ('none' as const),
+    onSortChange: (order: TableSort) => setSort({key, order}),
+  })
+
+  return (
+    <div className="studio-demo-stack" style={{maxWidth: 560}}>
+      <Table.Root aria-label="Project usage" variant="bordered">
+        <Table.Header>
+          <Table.Row>
+            <Table.Head {...sortProps('project')}>Project</Table.Head>
+            <Table.Head>Region</Table.Head>
+            <Table.Head>Status</Table.Head>
+            <Table.Head align="end" {...sortProps('requests')}>
+              Requests
+            </Table.Head>
+          </Table.Row>
+        </Table.Header>
+        <Table.Body>
+          {rows.map(row => (
+            <Table.Row key={row.project}>
+              <Table.Head scope="row">{row.project}</Table.Head>
+              <Table.Cell>{row.region}</Table.Cell>
+              <Table.Cell>
+                <Badge variant={row.status === 'Healthy' ? 'success' : 'warning'} size="sm" dot>
+                  {row.status}
+                </Badge>
+              </Table.Cell>
+              <Table.Cell align="end">{row.requests.toLocaleString('en-US')}</Table.Cell>
+            </Table.Row>
+          ))}
+        </Table.Body>
+      </Table.Root>
+    </div>
+  )
+}
+
 function TabsDemo() {
   return (
     <div className="studio-demo-stack" style={{maxWidth: 440}}>
@@ -589,7 +648,7 @@ function TabsDemo() {
       </Tabs.Root>
       <Tabs.Root defaultValue="cli" variant="pill">
         <Tabs.List>
-          <Tabs.Trigger value="cli">Source CLI</Tabs.Trigger>
+          <Tabs.Trigger value="cli">Copy with CLI</Tabs.Trigger>
           <Tabs.Trigger value="npm">npm Package</Tabs.Trigger>
         </Tabs.List>
         <Tabs.Content value="cli">
@@ -844,6 +903,7 @@ export const COMPONENT_DEMOS: Record<string, ComponentDemoSpec> = {
   skeleton: {render: () => <SkeletonDemo />},
   spinner: {render: () => <SpinnerDemo />},
   switch: {render: () => <SwitchDemo />},
+  table: {render: () => <TableDemo />},
   tabs: {render: () => <TabsDemo />},
   toast: {render: () => <ToastDemo />},
   tooltip: {render: () => <TooltipDemo />},

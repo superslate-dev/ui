@@ -4,6 +4,7 @@ import {
   resolveEntryElements,
   runAsAgent,
   type AgentButtonTarget,
+  type AgentControlConfig,
   type AgentOptionItem,
   type AgentRevealConfig,
   type AgentRevealSection,
@@ -586,6 +587,68 @@ function evaluateExpect(entry: RegistryEntry, args: unknown[]): {ok: boolean; me
   }
 }
 
+function describeRange(min: unknown, max: unknown): string {
+  if (typeof min === 'number' && typeof max === 'number') return `a number from ${min} to ${max}`
+  if (typeof min === 'number') return `a number of ${min} or more`
+  if (typeof max === 'number') return `a number of ${max} or less`
+  return 'a number'
+}
+
+function describeRejection(
+  cfg: AgentControlConfig,
+  name: string,
+  action: string,
+  args: unknown[],
+): string {
+  const state = cfg.getState()
+  const given = Array.isArray(args[0]) ? args[0] : [args[0]]
+  const got = (value: unknown) => (value === undefined ? 'nothing' : JSON.stringify(value))
+
+  if (action === 'setOpen' || action === 'setChecked') {
+    return `"${name}" needs true or false for ${action}, got ${got(args[0])}.`
+  }
+
+  if (typeof state.totalPages === 'number') {
+    if (action === 'setPage') {
+      return `"${name}" needs a whole page number from 1 to ${state.totalPages}, got ${got(args[0])}.`
+    }
+    if (action === 'nextPage' || action === 'prevPage') {
+      return `"${name}" has no ${action === 'nextPage' ? 'next' : 'previous'} page. It is on page ${String(state.page)} of ${state.totalPages}.`
+    }
+  }
+
+  const {min, max, step} = state
+  if (action === 'setValue' && [min, max, step].some(limit => typeof limit === 'number')) {
+    const refused = given.find(
+      value =>
+        Number.isNaN(Number(value)) ||
+        (typeof min === 'number' && Number(value) < min) ||
+        (typeof max === 'number' && Number(value) > max),
+    )
+    if (refused !== undefined || given.length === 0 || given[0] === undefined) {
+      return `"${name}" needs ${describeRange(min, max)}, got ${got(refused)}.`
+    }
+  }
+
+  const items = cfg.getItems?.() ?? []
+  if (items.length > 0) {
+    const matches = (value: unknown) => (item: AgentOptionItem) => {
+      const text = String(value ?? '').trim()
+      return item.value === text || item.label.toLowerCase().includes(text.toLowerCase())
+    }
+    const enabled = items.filter(item => !item.disabled)
+    const refused = given.find(value => !enabled.some(matches(value)))
+    if (refused !== undefined) {
+      const disabled = items.find(matches(refused))
+      const shown = enabled.slice(0, MAX_INLINE_ITEMS).map(item => item.label).join(', ')
+      const hidden = enabled.length - MAX_INLINE_ITEMS
+      return `${got(refused)} is ${disabled ? 'disabled' : 'not an option'} in "${name}". Available: ${shown || 'none'}${hidden > 0 ? `, and ${hidden} more. Use query with within to list them` : ''}.`
+    }
+  }
+
+  return `Action "${action}" on "${name}" could not be applied with args ${JSON.stringify(args)}.`
+}
+
 export function createAgent(options: AgentBridgeOptions = {}): AgentBridge {
   const store = getAgentRegistry()
   store.activeBridgeCount += 1
@@ -1082,9 +1145,7 @@ export function createAgent(options: AgentBridgeOptions = {}): AgentBridge {
         await flushUi()
         if (canceled) return fail(`Change on "${name}" was canceled by the application.`)
         if (result === false) {
-          return fail(
-            `Action "${step.action}" on "${name}" could not be applied with args ${JSON.stringify(args)}.`,
-          )
+          return fail(describeRejection(cfg, name, step.action, args))
         }
         await settle(pendingBefore, step.action === 'press' ? PRESS_GRACE_MS : 0, messages.check)
       } catch (err) {

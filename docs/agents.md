@@ -23,7 +23,7 @@ const agent = createAgent({
 `act` stops at the first step that fails and returns:
 
 - `ok`: `true` when every step ran and no press produced a field error. Pressing Save on an invalid form returns `false`.
-- `error`: which step failed and why.
+- `error`: which step failed and why. A rejected value names the accepted range or the available options.
 - `invalid`: every field showing an error, as `{ref, component, label, message}`. Errors come from `Field.Error` or `aria-invalid`, so custom controls are covered too.
 - `messages`: alerts and toasts that appeared during the task, as `{component, tone, text}`. A failed payment can leave `ok` as `true`, so read these.
 - `pending`: controls that are still loading.
@@ -127,6 +127,6 @@ useAgentControl({
 })
 ```
 
-- Return `false` from an action to reject it.
+- Return `false` from an action to reject it. Return `min` and `max` from `getState`, or options from `getItems`, and the error names them. Throw an `Error` to use your own message.
 - Return `{pending: true}` from `getState` while loading, so `act` waits.
 - Return `getMessages: () => [{id, text, tone}]` from controls that announce results, so `act` reports them.

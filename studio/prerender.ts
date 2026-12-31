@@ -83,7 +83,7 @@ export function renderStudioShell(
           <span class="studio-spec">@SUPERSLATE/UI v${version} · ZAG.JS ${zag} · AGENT BRIDGE + WEBMCP · ZERO TAILWIND · MIT</span>
           <h1 class="studio-title">Agent-ready Zag.js primitives. Plain CSS Modules.</h1>
           <p class="studio-lede">
-            ${registry.items.length} accessible React 19 primitives, composable headless behaviors, and a built-in WebMCP Agent Bridge with OKLCH tokens. Install from npm or copy source via CLI.
+            ${registry.items.length} accessible React 19 primitives, composable headless behaviors, and a built-in WebMCP Agent Bridge with OKLCH tokens. Install from npm or copy the code with the CLI.
           </p>
         </div>
         <div class="studio-install-box">
@@ -118,7 +118,7 @@ ${renderItemList(core)}
 </main>
 <footer class="studio-footer">
   <div class="studio-footer-inner">
-    <span>© ${year} Supercollective · MIT open source</span>
+    <span>© ${year} Supercollective · MIT-licensed</span>
     <div class="studio-footer-links">
       <a href="https://superslate.dev/?ref=ui">Superslate</a>
       <a href="https://docs.superslate.dev/">Docs</a>

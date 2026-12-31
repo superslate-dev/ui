@@ -58,12 +58,12 @@ function buildStaticDocs(version: string, items: DocsRegistryItem[]): DocPage[] 
           heading: 'What @superslate/ui gives you',
           paragraphs: [
             `@superslate/ui (v${version}) combines ${items.length} styled React 19 primitives (${interactiveCount} interactive + ${coreCount} core) with zero-dependency headless behaviors and a runtime Agent Bridge so AI agents can both build and operate your interface.`,
-            'There is no Tailwind dependency and no runtime CSS-in-JS. Every component uses scoped CSS Modules backed by semantic OKLCH CSS custom properties, and ships both as a versioned npm package and as uncompiled source copied via CLI.',
+            'There is no Tailwind dependency and no runtime CSS-in-JS. Every component uses scoped CSS Modules backed by semantic OKLCH CSS custom properties, and ships both as a versioned npm package and as uncompiled code copied with the CLI.',
           ],
           bullets: [
             {
               label: 'Styled Zag.js primitives',
-              text: '21 Zag.js 1.49 state-machine components, 1 behavior-composed Command palette, and 13 core form/presentation primitives.',
+              text: '21 Zag.js 1.49 state-machine components, 1 behavior-composed Command palette, and 14 core form/presentation primitives.',
             },
             {
               label: 'Runtime Agent Bridge + WebMCP',
@@ -85,7 +85,7 @@ function buildStaticDocs(version: string, items: DocsRegistryItem[]): DocPage[] 
           table: {
             headers: ['Import path', 'Purpose'],
             rows: [
-              ['@superslate/ui', 'All 35 React 19 components, cn(), useAgentControl(), and types'],
+              ['@superslate/ui', 'All 36 React 19 components, cn(), useAgentControl(), and types'],
               ['@superslate/ui/styles.css', 'Tokens, base animations, and component styles'],
               ['@superslate/ui/themes.css', 'Optional cobalt and stone OKLCH theme presets'],
               ['@superslate/ui/agent', 'createAgent, agentTools, registerTools (WebMCP), observe, createHistory'],
@@ -101,7 +101,7 @@ function buildStaticDocs(version: string, items: DocsRegistryItem[]): DocPage[] 
       slug: 'installation',
       group: 'Get Started',
       title: 'Installation',
-      summary: 'Install as an npm dependency, copy editable source into your repo with the CLI, and give coding agents the official skill.',
+      summary: 'Install as an npm dependency, copy editable code into your repo with the CLI, and give coding agents the official skill.',
       rawDocUrl: '/ui/llms.txt',
       blocks: [
         {
@@ -126,7 +126,7 @@ import {Button, Dialog} from '@superslate/ui'`,
         },
         {
           id: 'option-2-copy-source-via-cli',
-          heading: 'Option 2: Copy source via CLI',
+          heading: 'Option 2: Copy the code with the CLI',
           paragraphs: [
             'Own every .tsx and .module.css file directly in your repository. Pass --with-agent and --with-behaviors to also copy the runtime Agent Bridge and behavior hooks.',
           ],
@@ -537,7 +537,7 @@ npx @superslate/ui info combobox --json`,
               ['https://superslate.dev/ui/docs/behaviors.md', 'Composable headless behaviors documentation'],
               ['https://superslate.dev/ui/docs/testing.md', 'WAI-ARIA and agent-readiness testing guide'],
               ['https://superslate.dev/ui/docs/components/<name>.md', 'Per-component Markdown spec with props and agent actions'],
-              ['https://superslate.dev/ui/r/registry.json', 'Machine-readable registry index (35 primitives + shared files)'],
+              ['https://superslate.dev/ui/r/registry.json', 'Machine-readable registry index (36 primitives + shared files)'],
               ['https://superslate.dev/ui/r/<name>.json', 'Full TSX + CSS Module payload for a single component'],
             ],
           },

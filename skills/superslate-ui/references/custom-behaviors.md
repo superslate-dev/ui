@@ -1,6 +1,6 @@
 # Build Custom Components with Behaviors + `useAgentControl`
 
-When the product needs a bespoke widget outside the 35 shipped primitives (kanban board, icon picker, timeline scrubber, spatial toolbar, rating), compose tested behaviors from `@superslate/ui/behaviors` and register it with `useAgentControl`.
+When the product needs a bespoke widget outside the 36 shipped primitives (kanban board, icon picker, timeline scrubber, spatial toolbar, rating), compose tested behaviors from `@superslate/ui/behaviors` and register it with `useAgentControl`.
 
 ## Available behaviors (`@superslate/ui/behaviors`)
 

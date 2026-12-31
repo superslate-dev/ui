@@ -1,6 +1,6 @@
 import {describe, expect, test} from 'bun:test'
-import {execFileSync} from 'node:child_process'
-import {existsSync, mkdtempSync, readFileSync, rmSync} from 'node:fs'
+import {execFileSync, spawnSync} from 'node:child_process'
+import {existsSync, mkdtempSync, readFileSync, readdirSync, rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {dirname, join} from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -9,14 +9,14 @@ const here = dirname(fileURLToPath(import.meta.url))
 const rootDir = join(here, '..')
 
 describe('superslate-ui CLI and registry', () => {
-  test('registry.json lists all 35 components and every file and doc resolves', () => {
+  test('registry.json lists all 36 components and every file and doc resolves', () => {
     const registryPath = join(rootDir, 'dist/registry/registry.json')
     expect(existsSync(registryPath)).toBe(true)
     const index = JSON.parse(readFileSync(registryPath, 'utf8')) as {
       llmsTxt: string
       items: Array<{name: string; docsUrl: string; agentActions: string[]}>
     }
-    expect(index.items.length).toBe(35)
+    expect(index.items.length).toBe(36)
     expect(index.llmsTxt).toContain('/ui/llms.txt')
     expect(existsSync(join(rootDir, 'docs/llms.txt'))).toBe(true)
     expect(existsSync(join(rootDir, 'docs/agents.md'))).toBe(true)
@@ -42,7 +42,7 @@ describe('superslate-ui CLI and registry', () => {
   test('packaged docs links resolve on disk and every component page is complete', () => {
     const llms = readFileSync(join(rootDir, 'docs/llms.txt'), 'utf8')
     const links = [...llms.matchAll(/\]\(([^)]+)\)/g)].map(match => match[1]!)
-    expect(links.length).toBe(38)
+    expect(links.length).toBe(39)
     for (const link of links) {
       expect(existsSync(join(rootDir, 'docs', link)), link).toBe(true)
     }
@@ -62,7 +62,7 @@ describe('superslate-ui CLI and registry', () => {
     )
   })
 
-  test('init and add copy source files, agent bridge, behaviors, and transitive deps', () => {
+  test('init and add copy component files, agent bridge, behaviors, and transitive deps', () => {
     const workDir = mkdtempSync(join(tmpdir(), 'superslate-ui-cli-'))
     try {
       const cliEntry = join(rootDir, 'src/cli.ts')
@@ -94,7 +94,7 @@ describe('superslate-ui CLI and registry', () => {
       const listJson = JSON.parse(
         execFileSync('bun', [cliEntry, 'list', '--json'], {encoding: 'utf8'}),
       ) as {items: Array<{name: string}>}
-      expect(listJson.items.length).toBe(35)
+      expect(listJson.items.length).toBe(36)
 
       const infoJson = JSON.parse(
         execFileSync('bun', [cliEntry, 'info', 'combobox', '--json'], {encoding: 'utf8'}),
@@ -103,6 +103,22 @@ describe('superslate-ui CLI and registry', () => {
       expect(infoJson.zag).toBe('@zag-js/combobox')
       expect(infoJson.agentActions).toContain('setValue')
       expect(infoJson.example).toContain("import {Combobox, Field} from '@superslate/ui'")
+    } finally {
+      rmSync(workDir, {recursive: true, force: true})
+    }
+  })
+
+  test.each([
+    ['an unknown flag', ['add', 'select', '--dry-run'], "Unknown option '--dry-run'"],
+    ['a flag of another command', ['init', '--all'], "Unknown option '--all'"],
+    ['a flag without its value', ['add', 'select', '--dir'], 'argument missing'],
+  ])('%s stops the CLI before it writes anything', (_case, args, message) => {
+    const workDir = mkdtempSync(join(tmpdir(), 'superslate-ui-cli-'))
+    try {
+      const result = spawnSync('bun', [join(rootDir, 'src/cli.ts'), ...args], {cwd: workDir, encoding: 'utf8'})
+      expect(result.status).toBe(1)
+      expect(result.stderr).toContain(message)
+      expect(readdirSync(workDir)).toEqual([])
     } finally {
       rmSync(workDir, {recursive: true, force: true})
     }

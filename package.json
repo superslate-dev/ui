@@ -113,7 +113,7 @@
     "test": "bun test --parallel --randomize",
     "smoke": "node scripts/smoke.mjs",
     "preview:og": "node scripts/generate-og.mjs",
-    "cf:deploy": "wrangler deploy",
+    "cf:deploy": "bun run build:studio && wrangler deploy",
     "verify": "bun run build:registry && bun run typecheck && bun run test && bun run build && bun run smoke && bun run build:studio",
     "prepublishOnly": "bun run build:registry && bun run typecheck && bun run test && bun run build && bun run smoke"
   },
@@ -156,9 +156,13 @@
     "react-dom": "^19.3.1",
     "tsup": "^9.0.0",
     "typescript": "^7.0.2",
-    "vite": "^8.4.1"
+    "vite": "^8.4.1",
+    "wrangler": "^4.177.0"
   },
   "engines": {
     "node": ">=20"
+  },
+  "overrides": {
+    "ws": "^8.23.4"
   }
 }

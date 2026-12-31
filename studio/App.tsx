@@ -218,14 +218,14 @@ function StudioIntro({installMode, onInstallModeChange, copiedId, copyText}: Stu
             <h1 className="studio-title">Agent-ready Zag.js primitives. Plain CSS Modules.</h1>
             <p className="studio-lede">
               {ITEMS.length} accessible React 19 primitives, composable headless behaviors, and
-              a built-in WebMCP Agent Bridge with OKLCH tokens. Install from npm or copy source
-              via CLI.
+              a built-in WebMCP Agent Bridge with OKLCH tokens. Install from npm or copy the code
+              with the CLI.
             </p>
           </div>
           <div className="studio-install-box">
             <div className="studio-seg" role="group" aria-label="Install mode">
               {([
-                {id: 'cli', label: 'Source CLI'},
+                {id: 'cli', label: 'Copy with CLI'},
                 {id: 'npm', label: 'npm Package'},
                 {id: 'skill', label: 'Agent Skill'},
               ] as const).map(opt => (
@@ -468,7 +468,7 @@ function CodePanel({item, codeTab, onCodeTabChange, copiedId, copyText}: CodePan
   return (
     <section className="studio-panel">
       <div className="studio-panel-head">
-        <div className="studio-code-tabs" role="tablist" aria-label="Install and source tabs">
+        <div className="studio-code-tabs" role="tablist" aria-label="Install and code tabs">
           {([
             {id: 'cli', label: 'CLI'},
             {id: 'npm', label: 'npm Usage'},
@@ -532,7 +532,7 @@ function StudioFooter() {
   return (
     <footer className="studio-footer">
       <div className="studio-footer-inner">
-        <span>© {new Date().getFullYear()} Supercollective · MIT open source</span>
+        <span>© {new Date().getFullYear()} Supercollective · MIT-licensed</span>
         <div className="studio-footer-links">
           <a href="https://superslate.dev/?ref=ui">Superslate</a>
           <a href="https://docs.superslate.dev/">Docs</a>

@@ -254,6 +254,24 @@ export {Spinner, type SpinnerProps, type SpinnerSize} from './components/spinner
 export {Switch, type SwitchProps} from './components/switch/Switch'
 
 export {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRoot,
+  TableRow,
+  type TableAlign,
+  type TableCellProps,
+  type TableHeadProps,
+  type TableRootProps,
+  type TableRowProps,
+  type TableSort,
+} from './components/table'
+
+export {
   Tabs,
   TabsContent,
   TabsList,

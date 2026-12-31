@@ -35,7 +35,7 @@ Use as an npm library (`npm install @superslate/ui`) or copy the code into your 
 - [Toast](https://superslate.dev/ui/docs/components/toast.md) (`toast`, `@zag-js/toast`): Stacking notification toasts powered by Zag.js with pause-on-hover and action buttons. Actions: `dismiss`.
 - [Tooltip](https://superslate.dev/ui/docs/components/tooltip.md) (`tooltip`, `@zag-js/tooltip`): Hover and focus hint anchored to any trigger with configurable delay and arrow. Actions: `close`.
 
-## Core Form & Presentation Primitives (13)
+## Core Form & Presentation Primitives (14)
 
 - [Alert](https://superslate.dev/ui/docs/components/alert.md) (`alert`): Inline feedback callout with semantic status variants and optional dismiss trigger. Actions: `dismiss`, `close`.
 - [Avatar](https://superslate.dev/ui/docs/components/avatar.md) (`avatar`): User or entity thumbnail with image fallback, deterministic OKLCH initials, and status dot.
@@ -50,6 +50,7 @@ Use as an npm library (`npm install @superslate/ui`) or copy the code into your 
 - [Separator](https://superslate.dev/ui/docs/components/separator.md) (`separator`): Horizontal or vertical hairline divider with optional semantic separator role.
 - [Skeleton](https://superslate.dev/ui/docs/components/skeleton.md) (`skeleton`): Pulsing loading placeholder in rect, text, and circle variants.
 - [Spinner](https://superslate.dev/ui/docs/components/spinner.md) (`spinner`): Accessible status spinner with screen-reader label.
+- [Table](https://superslate.dev/ui/docs/components/table.md) (`table`): Semantic data table with sortable headers, sticky header, row selection styling, and keyboard-scrollable overflow. Actions: `setValue`, `press`.
 
 ## Machine-Readable Registry & Skill
 

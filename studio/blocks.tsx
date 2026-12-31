@@ -389,7 +389,7 @@ export function BlocksShowcase() {
             Production SaaS blocks wired to real auth, billing, and tenancy.
           </h2>
           <p className="studio-comp-desc" style={{margin: 0}}>
-            All {registryData.items.length} primitives in @superslate/ui are MIT open source. The complete application screens
+            All {registryData.items.length} primitives in @superslate/ui are MIT-licensed. The complete application screens
             below ship in Superslate with code you own, backed by Better Auth, multi-tenant SQL
             scoping, Polar/Stripe/Dodo billing, and typed Hono RPC.
           </p>

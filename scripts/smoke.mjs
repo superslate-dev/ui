@@ -96,8 +96,8 @@ for (const file of [
 const cliJson = JSON.parse(
   execFileSync(process.execPath, [join(rootDir, 'dist/cli.js'), 'list', '--json'], {encoding: 'utf8'}),
 )
-if (!Array.isArray(cliJson.items) || cliJson.items.length !== 35) {
-  throw new Error(`CLI list --json expected 35 items, got ${cliJson.items?.length}`)
+if (!Array.isArray(cliJson.items) || cliJson.items.length !== 36) {
+  throw new Error(`CLI list --json expected 36 items, got ${cliJson.items?.length}`)
 }
 
 const infoOut = execFileSync(process.execPath, [join(rootDir, 'dist/cli.js'), 'info', 'command', '--json'], {
@@ -109,5 +109,5 @@ if (info.name !== 'command' || !info.agentActions?.includes('run')) {
 }
 
 console.log(
-  'Smoke check passed: ESM & CJS entries (index, agent, behaviors, testing), CSS bundles, declarations, docs, skill, registry (35), and CLI verified.',
+  'Smoke check passed: ESM & CJS entries (index, agent, behaviors, testing), CSS bundles, declarations, docs, skill, registry (36), and CLI verified.',
 )

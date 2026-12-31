@@ -130,6 +130,10 @@
   flex-shrink: 0;
 }
 
+.indicator[hidden] {
+  display: none;
+}
+
 .empty {
   padding: 1rem 0.5rem;
   text-align: center;

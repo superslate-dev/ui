@@ -2,6 +2,7 @@
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs'
 import {dirname, join, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
+import {parseArgs} from 'node:util'
 
 interface RegistryFile {
   path: string
@@ -85,43 +86,58 @@ function writeTargetFile(
   return 'written'
 }
 
-function parseFlags(args: string[]) {
-  let cwd = process.cwd()
-  let dirOverride: string | undefined
-  let overwrite = false
-  let all = false
-  let json = false
-  let withAgent = false
-  let withBehaviors = false
-  const positionals: string[] = []
+const FLAGS = {
+  all: {type: 'boolean'},
+  cwd: {type: 'string'},
+  dir: {type: 'string', short: 'd'},
+  help: {type: 'boolean', short: 'h'},
+  json: {type: 'boolean'},
+  overwrite: {type: 'boolean'},
+  'with-agent': {type: 'boolean'},
+  'with-behaviors': {type: 'boolean'},
+  yes: {type: 'boolean', short: 'y'},
+} as const
 
-  for (let i = 0; i < args.length; i += 1) {
-    const arg = args[i]
-    if (!arg) continue
-    if (arg === '--yes' || arg === '--overwrite' || arg === '-y') {
-      overwrite = true
-    } else if (arg === '--all') {
-      all = true
-    } else if (arg === '--json') {
-      json = true
-    } else if (arg === '--with-agent') {
-      withAgent = true
-    } else if (arg === '--with-behaviors') {
-      withBehaviors = true
-    } else if (arg === '--dir' || arg === '-d') {
-      dirOverride = args[++i]
-    } else if (arg === '--cwd') {
-      cwd = resolve(args[++i] ?? process.cwd())
-    } else if (!arg.startsWith('-')) {
-      positionals.push(arg)
+type FlagName = keyof typeof FLAGS
+
+const COPY_FLAGS: FlagName[] = ['cwd', 'dir', 'help', 'overwrite', 'with-agent', 'with-behaviors', 'yes']
+
+const COMMAND_FLAGS = {
+  init: COPY_FLAGS,
+  add: ['all', ...COPY_FLAGS],
+  list: ['help', 'json'],
+  info: ['help', 'json'],
+} satisfies Record<string, FlagName[]>
+
+function parseFlags(command: keyof typeof COMMAND_FLAGS, args: string[]) {
+  const allowed: FlagName[] = COMMAND_FLAGS[command]
+  const options = Object.fromEntries(allowed.map(name => [name, FLAGS[name]])) as typeof FLAGS
+  try {
+    const {values, positionals} = parseArgs({args, options, allowPositionals: true})
+    if (values.help) {
+      showHelp()
+      process.exit(0)
     }
+    return {
+      cwd: resolve(values.cwd ?? process.cwd()),
+      dirOverride: values.dir,
+      overwrite: Boolean(values.overwrite || values.yes),
+      all: Boolean(values.all),
+      json: Boolean(values.json),
+      withAgent: Boolean(values['with-agent']),
+      withBehaviors: Boolean(values['with-behaviors']),
+      positionals,
+    }
+  } catch (error) {
+    const reason = (error instanceof Error ? error.message : String(error)).split(/\.?\s*(?:\n|To specify)/)[0]
+    console.error(`${reason}. Nothing was changed.`)
+    console.error(`Options for \`${command}\`: ${allowed.map(name => `--${name}`).join(', ')}`)
+    process.exit(1)
   }
-
-  return {cwd, dirOverride, overwrite, all, json, withAgent, withBehaviors, positionals}
 }
 
 function runInit(args: string[]) {
-  const {cwd, dirOverride, overwrite, withAgent, withBehaviors} = parseFlags(args)
+  const {cwd, dirOverride, overwrite, withAgent, withBehaviors} = parseFlags('init', args)
   const registryDir = getBundledRegistryDir()
   const shared = readJson<Record<string, SharedRecord>>(join(registryDir, 'shared.json'))
   const config: UiConfig = {
@@ -168,7 +184,7 @@ function runInit(args: string[]) {
 }
 
 function runList(args: string[]) {
-  const {json} = parseFlags(args)
+  const {json} = parseFlags('list', args)
   const registryDir = getBundledRegistryDir()
   const index = readJson<RegistryIndex>(join(registryDir, 'registry.json'))
   if (json) {
@@ -183,7 +199,7 @@ function runList(args: string[]) {
 }
 
 function runInfo(args: string[]) {
-  const {json, positionals} = parseFlags(args)
+  const {json, positionals} = parseFlags('info', args)
   const name = positionals[0]
   if (!name) {
     console.error('Specify a component name, e.g. `npx @superslate/ui info dialog`.')
@@ -213,7 +229,7 @@ function runInfo(args: string[]) {
 }
 
 function runAdd(args: string[]) {
-  const {cwd, dirOverride, overwrite, all, withAgent, withBehaviors, positionals} = parseFlags(args)
+  const {cwd, dirOverride, overwrite, all, withAgent, withBehaviors, positionals} = parseFlags('add', args)
   const registryDir = getBundledRegistryDir()
   const index = readJson<RegistryIndex>(join(registryDir, 'registry.json'))
   const shared = readJson<Record<string, SharedRecord>>(join(registryDir, 'shared.json'))

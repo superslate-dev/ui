@@ -2,7 +2,7 @@
 
 Agent-ready React 19 UI primitives, composable headless behaviors, and a built-in WebMCP Agent Bridge powered by **Zag.js** state machines, **plain CSS Modules**, and **OKLCH semantic tokens**. Zero Tailwind required.
 
-Use it as a versioned npm library **or** copy uncompiled `.tsx` and `.module.css` source directly into your repository via the built-in CLI.
+Use it as a versioned npm library **or** copy uncompiled `.tsx` and `.module.css` files directly into your repository via the built-in CLI.
 
 - **Interactive Studio & Live Agent Bridge Playground:** [superslate.dev/ui](https://superslate.dev/ui/)
 - **Agent Docs (`llms.txt`):** [superslate.dev/ui/llms.txt](https://superslate.dev/ui/llms.txt)
@@ -11,7 +11,7 @@ Use it as a versioned npm library **or** copy uncompiled `.tsx` and `.module.css
 
 ## Install
 
-### Option A: Copy source into your repo (CLI)
+### Option A: Copy the code into your repo (CLI)
 
 ```bash
 npx @superslate/ui init --with-agent --with-behaviors
@@ -101,16 +101,16 @@ Zero-dependency interaction building blocks for bespoke components (`useRovingFo
 
 Verify WAI-ARIA contracts (`checkPattern`) and agent-readiness (`assertAgentReady`) in Vitest, Jest, or `bun test`.
 
-## Components (35)
+## Components (36)
 
 ### Interactive Primitives (22)
 
 - **Zag.js 1.49 (21):** `accordion`, `alert-dialog`, `checkbox`, `collapsible`, `combobox`, `dialog`, `drawer`, `menu`, `number-input`, `pagination`, `pin-input`, `popover`, `progress`, `radio-group`, `select`, `slider`, `switch`, `tabs`, `tags-input`, `toast`, `tooltip`
 - **Behavior-composed (1):** `command`
 
-### Core Form & Presentation Primitives (13)
+### Core Form & Presentation Primitives (14)
 
-`alert`, `avatar`, `badge`, `breadcrumb`, `button`, `card`, `empty-state`, `field`, `input` (`Input` + `Textarea`), `kbd`, `separator`, `skeleton`, `spinner`.
+`alert`, `avatar`, `badge`, `breadcrumb`, `button`, `card`, `empty-state`, `field`, `input` (`Input` + `Textarea`), `kbd`, `separator`, `skeleton`, `spinner`, `table`.
 
 ## Theme Presets
 
