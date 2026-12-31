@@ -1,4 +1,5 @@
 import * as React from 'react'
+import registryData from './generated/registry.json'
 import {
   Accordion,
   Alert,
@@ -622,7 +623,7 @@ function ToastDemo() {
         onClick={() =>
           toaster.info({
             title: 'Registry synced',
-            description: '26 component schemas written to /ui/r/registry.json.',
+            description: `${registryData.items.length} component schemas written to /ui/r/registry.json.`,
             action: {
               label: 'Undo',
               onClick: () => toaster.dismiss(),

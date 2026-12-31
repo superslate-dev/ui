@@ -7,7 +7,7 @@ Use it as a versioned npm library **or** copy uncompiled `.tsx` and `.module.css
 - **Interactive Studio & Live Agent Bridge Playground:** [superslate.dev/ui](https://superslate.dev/ui/)
 - **Agent Docs (`llms.txt`):** [superslate.dev/ui/llms.txt](https://superslate.dev/ui/llms.txt)
 - **Static Component Registry:** [superslate.dev/ui/r/registry.json](https://superslate.dev/ui/r/registry.json)
-- **Built by:** [Superslate](https://superslate.dev/?ref=ui) — source-owned TypeScript SaaS foundation
+- **Built by:** [Superslate](https://superslate.dev/?ref=ui), the TypeScript SaaS foundation with code you own
 
 ## Install
 
@@ -85,13 +85,13 @@ await history.undoSource('agent')
 ```
 
 Safety marks work on any element or ancestor:
-- `data-agent-confirm="<warning>"` — blocks destructive steps until `allow(step)` approves (or returns `"Needs a person"`).
-- `data-agent-hidden` — hides a region from `snapshot`, `query`, and `act`.
-- `data-agent-secret` — redacts sensitive values as `"[redacted]"` (automatic on password inputs and OTP `PinInput`).
+- `data-agent-confirm="<warning>"`: blocks destructive steps until `allow(step)` approves (or returns `"Needs a person"`).
+- `data-agent-hidden`: hides a region from `snapshot`, `query`, and `act`.
+- `data-agent-secret`: redacts sensitive values as `"[redacted]"` (automatic on password inputs and OTP `PinInput`).
 
 ## Composable Headless Behaviors (`@superslate/ui/behaviors`)
 
-Zero-dependency interaction building blocks for bespoke components (`useRovingFocus`, `spatialMove`, `useFocusRecovery`, `fuzzyScore`, `rankMatches`, `useTypeahead`, `useDismissableLayer`, `useHotkeys`, `formatShortcut`, `announce`) — plus `useAgentControl` so any custom widget joins the same Agent Bridge and WebMCP layer.
+Zero-dependency interaction building blocks for bespoke components (`useRovingFocus`, `spatialMove`, `useFocusRecovery`, `fuzzyScore`, `rankMatches`, `useTypeahead`, `useDismissableLayer`, `useHotkeys`, `formatShortcut`, `announce`), plus `useAgentControl` so any custom widget joins the same Agent Bridge and WebMCP layer.
 
 ## Testing Kit (`@superslate/ui/testing`)
 
@@ -121,4 +121,4 @@ bun run verify
 
 ## License
 
-MIT — see [LICENSE](./LICENSE).
+MIT. See [LICENSE](./LICENSE).
