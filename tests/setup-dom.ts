@@ -74,6 +74,7 @@ export async function createDomTestHarness(): Promise<DomTestHarness> {
         await React.act(async () => {
           r.unmount()
         })
+        await new Promise(resolve => setTimeout(resolve, 0))
       }
       if (activeContainer) {
         activeContainer.remove()
