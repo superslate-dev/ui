@@ -44,7 +44,7 @@ export function TokensView({
 
   const snippet =
     preset === 'neutral'
-      ? `/* tokens.css — Neutral preset (${mode}, --radius: ${radius}) */\n:root {\n  --radius: ${radius};\n}\n\n${tokensCss}`
+      ? `/* tokens.css: Neutral preset (${mode}, --radius: ${radius}) */\n:root {\n  --radius: ${radius};\n}\n\n${tokensCss}`
       : `/* Apply data-ui-theme="${preset}" on <html> and import @superslate/ui/themes.css */\n:root {\n  --radius: ${radius};\n}\n\n${themesCss}`
 
   const handleCopy = () => {

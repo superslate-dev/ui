@@ -82,7 +82,7 @@ function createCoalescedTask(task: () => void): {schedule: () => void; cancel: (
 function useAgentConsole(scopeRef: React.RefObject<HTMLDivElement | null>): AgentConsoleState {
   const [snapshot, setSnapshot] = React.useState<AgentComponent[]>([])
   const [historyEntries, setHistoryEntries] = React.useState<HistoryEntry[]>([])
-  const [lastResult, setLastResult] = React.useState<string>('Ready — run an agent playbook or edit any control.')
+  const [lastResult, setLastResult] = React.useState<string>('Ready: run an agent playbook or edit any control.')
   const [pendingConfirm, setPendingConfirm] = React.useState<PendingConfirm | null>(null)
 
   const agentRef = React.useRef<ReturnType<typeof createAgent> | null>(null)
@@ -167,7 +167,7 @@ function useAgentConsole(scopeRef: React.RefObject<HTMLDivElement | null>): Agen
     })
     setLastResult(
       res.ok
-        ? 'Human approved data-agent-confirm step — destructive action executed.'
+        ? 'Human approved data-agent-confirm step: destructive action executed.'
         : `Blocked: ${res.error?.message}`,
     )
     refreshInspectors()
@@ -360,7 +360,7 @@ function WorkspaceSettingsPanel({scopeRef, onEdited}: WorkspaceSettingsPanelProp
                       onChange={e => setApiSecret(e.target.value)}
                     />
                     <Field.Description>
-                      Marked with <code>data-agent-secret</code> — reads as <code>"[redacted]"</code> in snapshots.
+                      Marked with <code>data-agent-secret</code>, so it reads as <code>"[redacted]"</code> in snapshots.
                     </Field.Description>
                   </Field.Root>
                 </div>
@@ -376,7 +376,7 @@ function WorkspaceSettingsPanel({scopeRef, onEdited}: WorkspaceSettingsPanelProp
                       onChange={e => setInvoiceEmail(e.target.value)}
                     />
                     <Field.Description>
-                      Hidden while the General tab is active — <code>act()</code> switches here automatically.
+                      Hidden while the General tab is active. <code>act()</code> switches here automatically.
                     </Field.Description>
                   </Field.Root>
                 </div>

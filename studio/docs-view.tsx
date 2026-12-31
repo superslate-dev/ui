@@ -50,7 +50,7 @@ function buildStaticDocs(version: string, items: DocsRegistryItem[]): DocPage[] 
       group: 'Get Started',
       title: 'Introduction',
       summary:
-        'Accessible React 19 UI primitives, composable headless behaviors, and a built-in runtime Agent Bridge + WebMCP adapter — authored in plain CSS Modules and OKLCH tokens.',
+        'Accessible React 19 UI primitives, composable headless behaviors, and a built-in runtime Agent Bridge + WebMCP adapter, authored in plain CSS Modules and OKLCH tokens.',
       rawDocUrl: '/ui/llms.txt',
       blocks: [
         {
@@ -106,7 +106,7 @@ function buildStaticDocs(version: string, items: DocsRegistryItem[]): DocPage[] 
       blocks: [
         {
           id: 'option-1-npm-package',
-          heading: 'Option 1 — npm package',
+          heading: 'Option 1: npm package',
           paragraphs: [
             'Install @superslate/ui once and import the stylesheet at your application entry.',
           ],
@@ -126,7 +126,7 @@ import {Button, Dialog} from '@superslate/ui'`,
         },
         {
           id: 'option-2-copy-source-via-cli',
-          heading: 'Option 2 — Copy source via CLI',
+          heading: 'Option 2: Copy source via CLI',
           paragraphs: [
             'Own every .tsx and .module.css file directly in your repository. Pass --with-agent and --with-behaviors to also copy the runtime Agent Bridge and behavior hooks.',
           ],
@@ -138,7 +138,7 @@ npx @superslate/ui add button field input select combobox dialog tabs switch`,
         },
         {
           id: 'option-3-add-the-coding-agent-skill',
-          heading: 'Option 3 — Add the coding agent skill',
+          heading: 'Option 3: Add the coding agent skill',
           paragraphs: [
             'Give Claude Code, Cursor, Codex, or Antigravity the version-aware workflow skill and reference guides. Local Markdown docs also ship inside node_modules/@superslate/ui/docs/.',
           ],
@@ -259,7 +259,7 @@ const matches = await agent.query({text: 'billing'})`,
           id: 'three-dom-safety-attributes',
           heading: 'Three DOM safety attributes',
           paragraphs: [
-            'Place these attributes on any control or enclosing section. They change no visuals or ARIA for human users — only the Agent Bridge reads them.',
+            'Place these attributes on any control or enclosing section. They change no visuals or ARIA for human users. Only the Agent Bridge reads them.',
           ],
           table: {
             headers: ['Attribute', 'Effect'],
@@ -360,7 +360,7 @@ const unregister = registerTools(agent, {
           id: 'register-custom-widgets-with-useagentcontrol',
           heading: 'Register custom widgets with useAgentControl',
           paragraphs: [
-            'Any bespoke widget you build — a star rating, kanban column, color picker, or timeline scrubber — joins the exact same snapshot(), act(), history, and WebMCP bridge with one hook.',
+            'Any bespoke widget you build, such as a star rating, kanban column, color picker, or timeline scrubber, joins the exact same snapshot(), act(), history, and WebMCP bridge with one hook.',
           ],
           code: {
             title: 'src/StarRating.tsx',
@@ -433,7 +433,7 @@ export function StarRating({label = 'Rating'}: {label?: string}) {
         },
         {
           id: 'example-spatial-grid-fuzzy-search',
-          heading: 'Example — Spatial grid + fuzzy search',
+          heading: 'Example: Spatial grid + fuzzy search',
           code: {
             title: 'IconPicker.tsx',
             content: `import {announce, rankMatches, spatialMove, useFocusRecovery} from '@superslate/ui/behaviors'
@@ -560,7 +560,7 @@ function pageToMarkdown(page: DocPage, items: DocsRegistryItem[]): string {
     lines.push('| --- | --- | --- | --- |')
     for (const item of items) {
       lines.push(
-        `| \`${item.name}\` | ${item.zag ?? (item.category === 'interactive' ? 'behaviors' : 'core')} | ${(item.agentActions ?? []).join(', ') || '—'} | ${item.description} |`,
+        `| \`${item.name}\` | ${item.zag ?? (item.category === 'interactive' ? 'behaviors' : 'core')} | ${(item.agentActions ?? []).join(', ') || 'None'} | ${item.description} |`,
       )
     }
     return lines.join('\n')
@@ -759,7 +759,7 @@ export function DocsView({
                       <td style={{fontFamily: 'var(--ss-font-mono)', fontSize: '0.75rem', color: 'var(--ss-ink-2)'}}>
                         {(item.agentActions ?? []).length > 0
                           ? item.agentActions!.join(', ')
-                          : '—'}
+                          : 'None'}
                       </td>
                       <td>
                         <div style={{display: 'flex', gap: 6}}>

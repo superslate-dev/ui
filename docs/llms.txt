@@ -7,8 +7,8 @@ Use as an npm library (`npm install @superslate/ui`) or copy source directly int
 ## Guides
 
 - [Agents & WebMCP](/ui/docs/agents.md): `createAgent`, `snapshot`, `query`, `act`, `agentTools`, `registerTools` (WebMCP), `data-agent-confirm` / `data-agent-hidden` / `data-agent-secret`, `observe`, `createHistory`, and custom controls via `useAgentControl`
-- [Composable Behaviors](/ui/docs/behaviors.md): `@superslate/ui/behaviors` — `fuzzyScore`, `rankMatches`, `useTypeahead`, `useRovingFocus`, `spatialMove`, `useFocusRecovery`, `useDismissableLayer`, `useHotkeys`, `formatShortcut`, `announce`
-- [Testing Kit](/ui/docs/testing.md): `@superslate/ui/testing` — `checkPattern` (WAI-ARIA audit), `assertAgentReady`, keyboard/DOM test helpers
+- [Composable Behaviors](/ui/docs/behaviors.md): `@superslate/ui/behaviors`: `fuzzyScore`, `rankMatches`, `useTypeahead`, `useRovingFocus`, `spatialMove`, `useFocusRecovery`, `useDismissableLayer`, `useHotkeys`, `formatShortcut`, `announce`
+- [Testing Kit](/ui/docs/testing.md): `@superslate/ui/testing`: `checkPattern` (WAI-ARIA audit), `assertAgentReady`, keyboard/DOM test helpers
 
 ## Interactive Primitives (22)
 

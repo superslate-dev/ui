@@ -598,8 +598,8 @@ Use as an npm library (\`npm install @superslate/ui\`) or copy source directly i
 ## Guides
 
 - [Agents & WebMCP](/ui/docs/agents.md): \`createAgent\`, \`snapshot\`, \`query\`, \`act\`, \`agentTools\`, \`registerTools\` (WebMCP), \`data-agent-confirm\` / \`data-agent-hidden\` / \`data-agent-secret\`, \`observe\`, \`createHistory\`, and custom controls via \`useAgentControl\`
-- [Composable Behaviors](/ui/docs/behaviors.md): \`@superslate/ui/behaviors\` — \`fuzzyScore\`, \`rankMatches\`, \`useTypeahead\`, \`useRovingFocus\`, \`spatialMove\`, \`useFocusRecovery\`, \`useDismissableLayer\`, \`useHotkeys\`, \`formatShortcut\`, \`announce\`
-- [Testing Kit](/ui/docs/testing.md): \`@superslate/ui/testing\` — \`checkPattern\` (WAI-ARIA audit), \`assertAgentReady\`, keyboard/DOM test helpers
+- [Composable Behaviors](/ui/docs/behaviors.md): \`@superslate/ui/behaviors\`: \`fuzzyScore\`, \`rankMatches\`, \`useTypeahead\`, \`useRovingFocus\`, \`spatialMove\`, \`useFocusRecovery\`, \`useDismissableLayer\`, \`useHotkeys\`, \`formatShortcut\`, \`announce\`
+- [Testing Kit](/ui/docs/testing.md): \`@superslate/ui/testing\`: \`checkPattern\` (WAI-ARIA audit), \`assertAgentReady\`, keyboard/DOM test helpers
 
 ## Interactive Primitives (${interactiveItems.length})
 
@@ -706,19 +706,19 @@ const behaviorsDoc = `# Composable Headless Behaviors (\`@superslate/ui/behavior
 Zero-dependency interaction primitives for building bespoke UI components that standard libraries do not ship (icon pickers, kanban boards, spatial grids, command palettes, custom toolbars).
 
 ## Text & Ranking
-- \`fuzzyScore(query, target)\` — diacritic- and case-insensitive fuzzy scoring with match highlight \`ranges\`.
-- \`rankMatches(items, query, getText)\` — ranks an array of items across primary and keyword fields.
-- \`useTypeahead({items, getLabel, onMatch, timeout?})\` — prefix typeahead keyboard handler with automatic buffer reset.
+- \`fuzzyScore(query, target)\`: diacritic- and case-insensitive fuzzy scoring with match highlight \`ranges\`.
+- \`rankMatches(items, query, getText)\`: ranks an array of items across primary and keyword fields.
+- \`useTypeahead({items, getLabel, onMatch, timeout?})\`: prefix typeahead keyboard handler with automatic buffer reset.
 
 ## Focus & Spatial Navigation
-- \`useRovingFocus({count, orientation?, loop?, isItemDisabled?})\` — single Tab-stop roving \`tabIndex\` with Arrow/Home/End keys and automatic RTL awareness.
-- \`spatialMove(rects, currentIndex, direction)\` — 2D layout-aware nearest-neighbor navigation for responsive grids and canvases.
-- \`useFocusRecovery(containerRef, fallbackRef)\` — restores focus to a fallback element when the focused item is removed from DOM.
+- \`useRovingFocus({count, orientation?, loop?, isItemDisabled?})\`: single Tab-stop roving \`tabIndex\` with Arrow/Home/End keys and automatic RTL awareness.
+- \`spatialMove(rects, currentIndex, direction)\`: 2D layout-aware nearest-neighbor navigation for responsive grids and canvases.
+- \`useFocusRecovery(containerRef, fallbackRef)\`: restores focus to a fallback element when the focused item is removed from DOM.
 
 ## Layers, Hotkeys & Announcements
-- \`useDismissableLayer({open, onDismiss, containerRef, closeOnEscape?, closeOnInteractOutside?})\` — top-of-stack Escape and outside-pointer dismissal.
-- \`useHotkeys(bindings, enabled?)\` & \`formatShortcut(shortcut, platform?)\` — platform-aware shortcuts like \`"$mod+k"\` that ignore editable inputs by default.
-- \`announce(message, priority?)\` — singleton ARIA live-region screen-reader announcer (\`'polite' | 'assertive'\`).
+- \`useDismissableLayer({open, onDismiss, containerRef, closeOnEscape?, closeOnInteractOutside?})\`: top-of-stack Escape and outside-pointer dismissal.
+- \`useHotkeys(bindings, enabled?)\` & \`formatShortcut(shortcut, platform?)\`: platform-aware shortcuts like \`"$mod+k"\` that ignore editable inputs by default.
+- \`announce(message, priority?)\`: singleton ARIA live-region screen-reader announcer (\`'polite' | 'assertive'\`).
 `
 
 const testingDoc = `# Testing Kit (\`@superslate/ui/testing\`)

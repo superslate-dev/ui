@@ -364,7 +364,7 @@ function AuthAndDangerBlock() {
                   </AlertDialog.Cancel>
                   <AlertDialog.Action
                     asChild
-                    onClick={() => toaster.error({title: 'Demo only — deletion prevented'})}
+                    onClick={() => toaster.error({title: 'Demo only: deletion prevented'})}
                   >
                     <Button variant="destructive">Delete organization</Button>
                   </AlertDialog.Action>
@@ -389,8 +389,8 @@ export function BlocksShowcase() {
           </h2>
           <p className="studio-comp-desc" style={{margin: 0}}>
             All 26 primitives in @superslate/ui are MIT open source. The complete application screens
-            below — backed by Better Auth, multi-tenant SQL scoping, Polar/Stripe/Dodo billing, and
-            typed Hono RPC — ship source-owned in Superslate.
+            below ship in Superslate with code you own, backed by Better Auth, multi-tenant SQL
+            scoping, Polar/Stripe/Dodo billing, and typed Hono RPC.
           </p>
         </div>
         <div style={{display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap'}}>
