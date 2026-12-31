@@ -61,7 +61,7 @@ export function Combobox<T extends ComboboxOption = ComboboxOption>({
   'aria-label': ariaLabel,
   className,
 }: ComboboxProps<T>) {
-  const {field, isInvalid, isDisabled, isRequired} = useFieldControl({invalid, disabled, required})
+  const {field, isInvalid, isDisabled, isRequired, describedBy} = useFieldControl({invalid, disabled, required})
   const isControlled = value !== undefined
   const [filterText, setFilterText] = React.useState('')
   const rootRef = React.useRef<HTMLDivElement | null>(null)
@@ -154,6 +154,7 @@ export function Combobox<T extends ComboboxOption = ComboboxOption>({
 
   const service = useMachine(combobox.machine, {
     id: React.useId(),
+    ids: field ? {input: field.id, label: field.labelId} : undefined,
     collection,
     ...(isControlled ? {value} : {defaultValue}),
     ...(inputValue !== undefined ? {inputValue} : {}),
@@ -203,7 +204,6 @@ export function Combobox<T extends ComboboxOption = ComboboxOption>({
     <div
       ref={rootRef}
       {...api.getRootProps()}
-      aria-label={ariaLabel}
       data-ss-ui="combobox"
       className={cn(classes.root, className)}
     >
@@ -213,7 +213,8 @@ export function Combobox<T extends ComboboxOption = ComboboxOption>({
       >
         <input
           {...api.getInputProps()}
-          id={field?.id}
+          aria-label={ariaLabel}
+          aria-describedby={describedBy}
           aria-invalid={isInvalid || undefined}
           className={classes.input}
         />
@@ -237,7 +238,7 @@ export function Combobox<T extends ComboboxOption = ComboboxOption>({
         </button>
       </div>
 
-      {api.open && <ComboboxContent api={api} items={filteredItems} emptyText={emptyText} />}
+      {api.open && <ComboboxContent api={api} items={filteredItems} emptyText={emptyText} ariaLabel={ariaLabel} />}
     </div>
   )
 }
@@ -246,14 +247,16 @@ interface ComboboxContentProps {
   api: ComboboxApi
   items: ComboboxOption[]
   emptyText: string
+  ariaLabel?: string
 }
 
-function ComboboxContent({api, items, emptyText}: ComboboxContentProps) {
+function ComboboxContent({api, items, emptyText, ariaLabel}: ComboboxContentProps) {
   return (
     <Portal>
       <div {...api.getPositionerProps()} className={classes.positioner}>
         <div
           {...api.getContentProps()}
+          {...(ariaLabel ? {'aria-label': ariaLabel, 'aria-labelledby': undefined} : {})}
           data-ss-ui="combobox-content"
           className={classes.content}
         >

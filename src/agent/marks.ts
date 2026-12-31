@@ -195,6 +195,25 @@ export function accessibleNameOf(el: Element | null | undefined): string | undef
   return undefined
 }
 
+export function fieldErrorOf(el: Element | null | undefined): string | undefined {
+  if (!el) return undefined
+  const field = el.closest('[data-ss-ui="field"]')
+  const errorEl = field?.querySelector('[data-ss-ui="field-error"]')
+  const message =
+    errorEl && !closestAcross(errorEl, `[${AGENT_HIDDEN_ATTR}]`) ? textOf(errorEl) : ''
+  if (message) return message
+
+  const invalidEl = el.matches('[aria-invalid="true"]') ? el : el.querySelector('[aria-invalid="true"]')
+  if (invalidEl) {
+    const described = getElementsByIds(
+      invalidEl,
+      invalidEl.getAttribute('aria-errormessage') ?? invalidEl.getAttribute('aria-describedby'),
+    ).filter(node => !closestAcross(node, `[${AGENT_HIDDEN_ATTR}]`))
+    return described.map(node => textOf(node)).filter(Boolean).join(' ') || 'Invalid value'
+  }
+  return field?.hasAttribute('data-invalid') ? 'Invalid value' : undefined
+}
+
 export function rowTextOf(el: Element | null | undefined, ownLabel?: string): string | undefined {
   if (!el) return undefined
   const explicitRow = el.closest('[data-agent-row], tr, [role="row"], li')

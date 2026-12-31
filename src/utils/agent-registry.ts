@@ -32,6 +32,13 @@ export interface AgentRevealConfig {
   open: () => void | Promise<void>
   close?: () => void | Promise<void>
   getSections?: () => AgentRevealSection[]
+  preserve?: () => () => void | Promise<void>
+}
+
+export interface AgentControlMessage {
+  text: string
+  id?: string
+  tone?: string
 }
 
 export interface AgentControlConfig {
@@ -45,12 +52,14 @@ export interface AgentControlConfig {
   getItems?: () => AgentOptionItem[] | undefined
   getButtons?: () => AgentButtonTarget[] | undefined
   getText?: () => string[] | undefined
+  getMessages?: () => AgentControlMessage[]
   isDisabled?: () => boolean
   isReadOnly?: () => boolean
   isSecret?: () => boolean
   isShown?: () => boolean
   reveals?: AgentRevealConfig
   closed?: boolean
+  pageLevel?: boolean
 }
 
 export interface ObservedChange {
@@ -279,7 +288,7 @@ function retireEntry(store: AgentRegistryStore, entry: RegistryEntry): void {
 
   const el = resolveEntryElement(entry)
   const secret = Boolean(entry.configRef.current.isSecret?.() || isSensitiveEl(el))
-  if (entry.shown && !secret && entry.seenState) {
+  if (entry.shown && !secret && entry.seenState && !entry.configRef.current.getMessages) {
     store.offPage.set(entry.ref, {
       ref: entry.ref,
       component: entry.component,
@@ -410,6 +419,17 @@ export function collectButtonsIn(container: HTMLElement | null): AgentButtonTarg
     })
   }
   return buttons
+}
+
+export function collectTextLines(container: HTMLElement | null): string[] {
+  if (!container) return []
+  if (container.closest('[data-agent-secret]')) return ['[redacted]']
+  const copy = container.cloneNode(true) as HTMLElement
+  for (const el of Array.from(copy.querySelectorAll('[data-agent-hidden], [aria-hidden="true"]'))) el.remove()
+  for (const el of Array.from(copy.querySelectorAll('[data-agent-secret]'))) el.textContent = '[redacted]'
+  return Array.from(copy.childNodes)
+    .map(node => (node.textContent ?? '').replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
 }
 
 export function collectHeadingAndText(container: HTMLElement | null): {

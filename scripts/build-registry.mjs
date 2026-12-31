@@ -452,6 +452,56 @@ const ITEMS = [
   },
 ]
 
+const NOTES = {
+  accordion: ['`value` is an array of open item values, even when only one can be open.'],
+  alert: ['Agents always see the text of a mounted alert, and `act` reports alerts that appear during a task.'],
+  'alert-dialog': [
+    '`AlertDialog.Action` and `AlertDialog.Cancel` run your `onClick`, then close the dialog. Call `event.preventDefault()` in `onClick` to keep it open.',
+    'Put `data-agent-confirm` on the button that does the damage, not on the trigger.',
+  ],
+  button: [
+    '`type` defaults to `button`. Set `type="submit"` inside a form.',
+    '`isLoading` disables the button and marks it as pending, so `act` waits for it before reporting back.',
+  ],
+  card: ['Card parts are separate exports (`CardHeader`, `CardTitle`). There is no `Card.Header`.'],
+  checkbox: ["`onCheckedChange` can receive `'indeterminate'`, so compare with `=== true` before storing a boolean."],
+  combobox: [
+    '`value` is an array of option values, even for a single choice. Use `[]` for no selection.',
+    'Name it with `Field.Label`, or with `aria-label` when there is no `Field`.',
+  ],
+  command: ['`shortcut` is display text only. Bind the keys with `useHotkeys` from `@superslate/ui/behaviors`.'],
+  dialog: [
+    'Only `Dialog.Close` closes the dialog by itself. For a save button, control `open` and close it when the save succeeds.',
+  ],
+  field: [
+    '`Field.Error` always shows its children, so render it only when there is an error, and set `invalid` on `Field.Root`.',
+    'Labels, errors, and descriptions are wired to `Input`, `Textarea`, `Select`, `Combobox`, `NumberInput`, and `TagsInput`.',
+    '`Checkbox`, `Switch`, `RadioGroup`, `Slider`, and `PinInput` take their own `label` prop instead.',
+  ],
+  menu: [
+    'Give an icon-only trigger its own `aria-label`. `aria-label` on `Menu.Root` names the open menu.',
+    '`onSelect` on `Menu.Root` receives the item `value`. `onSelect` on `Menu.Item` receives nothing.',
+  ],
+  'number-input': ['`value` is a string. `onValueChange` receives the string first, then the number.'],
+  pagination: [
+    '`count` is the total number of items, not pages.',
+    'Nothing renders when all items fit on one page (`pageSize` defaults to 10).',
+  ],
+  'pin-input': ['`value` is an array with one character per slot. `onValueComplete` also receives the joined string.'],
+  progress: ['Pass `value={null}` for an indeterminate bar.'],
+  select: [
+    '`value` is an array of option values, even for a single choice. Use `[]` for no selection.',
+    '`Select.Trigger` shows the selected label by itself, and `Select.Content` lists `items` by itself.',
+    'Name it with `Field.Label`, or with `aria-label` on `Select.Root` when there is no `Field`.',
+  ],
+  slider: ['`value` is an array: one number for a single thumb, two for a range.'],
+  toast: [
+    'Render one `<Toaster />` near the app root, then call `toaster` from anywhere, including outside React.',
+    'Methods: `toaster.success`, `error`, `warning`, `info`, `loading`, `promise`, `update(id, options)`, and `dismiss(id?)`.',
+    'Options include `title`, `description`, `duration`, and `action: {label, onClick}`. Agents read only string titles and descriptions.',
+  ],
+}
+
 const SHARED_FILES = {
   'utils/cn': 'src/utils/cn.ts',
   'utils/icons': 'src/utils/icons.tsx',
@@ -477,20 +527,34 @@ function readSource(relPath) {
   return readFileSync(join(rootDir, relPath), 'utf8')
 }
 
-function extractExports(tsxContent) {
-  const names = new Set()
-  for (const m of tsxContent.matchAll(/export (?:function|const) ([A-Z][A-Za-z0-9_]*)/g)) {
-    names.add(m[1])
-  }
-  return [...names]
+const PUBLIC_EXPORTS = [
+  ...readSource('src/index.ts').matchAll(/export \{([^}]*)\} from '\.\/components\/([^/']+)/g),
+].map(([, names, component]) => ({
+  component,
+  names: names
+    .split(',')
+    .map(name => name.trim())
+    .filter(name => name && !name.startsWith('type ')),
+}))
+
+function publicExportsOf(name) {
+  return PUBLIC_EXPORTS.filter(entry => entry.component === name).flatMap(entry => entry.names)
 }
 
-function extractPropInterfaces(tsxContent) {
-  const blocks = []
-  for (const m of tsxContent.matchAll(/export interface ([A-Za-z0-9_]+Props(?:<[^>]+>)?)[\s\S]*?\n\}/g)) {
-    blocks.push(m[0])
-  }
-  return blocks
+function extractTypes(source) {
+  const pattern =
+    /export interface [\s\S]*?\n\}|export type [A-Za-z]\w* =(?:[^\n]*\n(?:  [^\n]*\n)*)/g
+  return [...source.matchAll(pattern)].map(match => match[0].trim())
+}
+
+const CHANGE_DETAILS = extractTypes(readSource('src/utils/agent-registry.ts'))
+  .filter(type => /^export (type ChangeSource|interface ChangeDetails)\b/.test(type))
+  .join('\n\n')
+
+function copiedImportPaths(files) {
+  const scripts = files.map(file => file.path).filter(path => /\.tsx?$/.test(path))
+  const index = scripts.find(path => path.endsWith('/index.ts'))
+  return index ? [dirname(index)] : scripts.map(path => path.replace(/\.tsx?$/, ''))
 }
 
 const outDirs = [join(rootDir, 'dist/registry'), join(rootDir, 'studio/public/r')]
@@ -527,7 +591,10 @@ const componentRecords = ITEMS.map(item => {
     zag: item.zag,
     description: item.description,
     agentActions: item.agentActions,
-    exports: extractExports(scripts),
+    exports: publicExportsOf(item.name),
+    notes: NOTES[item.name] ?? [],
+    example: readSource(`examples/${item.name}.tsx`).trim(),
+    types: extractTypes(scripts),
     dependencies: item.dependencies,
     registryDependencies: item.registryDependencies,
     files,
@@ -589,24 +656,24 @@ for (const d of docsDirs) {
 const interactiveItems = componentRecords.filter(i => i.category === 'interactive')
 const coreItems = componentRecords.filter(i => i.category === 'core')
 
-const llmsTxt = `# @superslate/ui (v${pkg.version})
+const buildLlmsTxt = docsBase => `# @superslate/ui (v${pkg.version})
 
 > Accessible React 19 UI primitives built on Zag.js state machines, plain CSS Modules, OKLCH semantic tokens, composable headless behaviors, and a built-in runtime Agent Bridge + WebMCP adapter. Zero Tailwind required.
 
-Use as an npm library (\`npm install @superslate/ui\`) or copy source directly into your repo (\`npx @superslate/ui add <component>\`).
+Use as an npm library (\`npm install @superslate/ui\`) or copy the code into your repo (\`npx @superslate/ui add <component>\`). Every component page has a complete example, the prop types, and the behavior that is easy to get wrong.
 
 ## Guides
 
-- [Agents & WebMCP](/ui/docs/agents.md): \`createAgent\`, \`snapshot\`, \`query\`, \`act\`, \`agentTools\`, \`registerTools\` (WebMCP), \`data-agent-confirm\` / \`data-agent-hidden\` / \`data-agent-secret\`, \`observe\`, \`createHistory\`, and custom controls via \`useAgentControl\`
-- [Composable Behaviors](/ui/docs/behaviors.md): \`@superslate/ui/behaviors\`: \`fuzzyScore\`, \`rankMatches\`, \`useTypeahead\`, \`useRovingFocus\`, \`spatialMove\`, \`useFocusRecovery\`, \`useDismissableLayer\`, \`useHotkeys\`, \`formatShortcut\`, \`announce\`
-- [Testing Kit](/ui/docs/testing.md): \`@superslate/ui/testing\`: \`checkPattern\` (WAI-ARIA audit), \`assertAgentReady\`, keyboard/DOM test helpers
+- [Agents & WebMCP](${docsBase}/agents.md): \`createAgent\`, \`snapshot\`, \`query\`, \`act\`, \`agentTools\`, \`registerTools\` (WebMCP), \`data-agent-confirm\` / \`data-agent-hidden\` / \`data-agent-secret\`, \`observe\`, \`createHistory\`, and custom controls via \`useAgentControl\`
+- [Composable Behaviors](${docsBase}/behaviors.md): \`@superslate/ui/behaviors\`: \`fuzzyScore\`, \`rankMatches\`, \`useTypeahead\`, \`useRovingFocus\`, \`spatialMove\`, \`useFocusRecovery\`, \`useDismissableLayer\`, \`useHotkeys\`, \`formatShortcut\`, \`announce\`
+- [Testing Kit](${docsBase}/testing.md): \`@superslate/ui/testing\`: \`checkPattern\` (WAI-ARIA audit), \`assertAgentReady\`, keyboard/DOM test helpers
 
 ## Interactive Primitives (${interactiveItems.length})
 
 ${interactiveItems
   .map(
     i =>
-      `- [${i.title}](/ui/docs/components/${i.name}.md) (\`${i.name}\`${i.zag ? `, \`${i.zag}\`` : ', behaviors'}): ${i.description}${i.agentActions.length ? ` Actions: \`${i.agentActions.join('`, `')}\`.` : ''}`,
+      `- [${i.title}](${docsBase}/components/${i.name}.md) (\`${i.name}\`${i.zag ? `, \`${i.zag}\`` : ', behaviors'}): ${i.description}${i.agentActions.length ? ` Actions: \`${i.agentActions.join('`, `')}\`.` : ''}`,
   )
   .join('\n')}
 
@@ -615,7 +682,7 @@ ${interactiveItems
 ${coreItems
   .map(
     i =>
-      `- [${i.title}](/ui/docs/components/${i.name}.md) (\`${i.name}\`): ${i.description}${i.agentActions.length ? ` Actions: \`${i.agentActions.join('`, `')}\`.` : ''}`,
+      `- [${i.title}](${docsBase}/components/${i.name}.md) (\`${i.name}\`): ${i.description}${i.agentActions.length ? ` Actions: \`${i.agentActions.join('`, `')}\`.` : ''}`,
   )
   .join('\n')}
 
@@ -632,32 +699,68 @@ Every interactive and form primitive in \`@superslate/ui\` automatically registe
 ## Create the Bridge
 
 \`\`\`ts
-import {createAgent, agentTools, registerTools, createHistory} from '@superslate/ui/agent'
+import {createAgent} from '@superslate/ui/agent'
 
 const agent = createAgent({
-  allow: action => !action.confirm || window.confirm(action.confirm),
-})
-\`\`\`
-
-- \`agent.snapshot()\`: returns mounted components in document order with \`ref\`, \`component\`, \`label\`, \`row\`, \`section\`, state, inline \`items\` (up to 10; larger lists report \`more\`), \`buttons\`, \`confirm\`, and \`actions\`.
-- \`agent.query({text?, within?, kind?, closed?, from?})\`: searches by word match, paginates long option lists in chunks of 50 with \`within\`/\`from\`, and reads inactive tabs/accordions when \`closed: true\`.
-- \`agent.act({steps})\`: executes multi-step tasks in one call. Targets components by ref id, accessible label, \`"Section > Label"\`, row text, or component kind. Auto-reveals controls inside closed tabs, accordions, collapsibles, menus, and dialogs. Supports \`expect\` assertions before saving.
-
-## Connect Your Model or Browser (WebMCP)
-
-\`\`\`ts
-// Pass agentTools (JSON Schema for act, query, snapshot) to your LLM SDK, OR
-// expose them to WebMCP-capable browsers via document.modelContext:
-const unregister = registerTools(agent, {
   allow: step => !step.confirm || window.confirm(step.confirm),
 })
 \`\`\`
 
+- \`agent.snapshot()\`: returns mounted components in document order with \`ref\`, \`component\`, \`label\`, \`row\`, \`section\`, state, inline \`items\` (up to 10; larger lists report \`more\`), \`error\`, alert and toast \`text\`, \`buttons\`, \`confirm\`, and \`actions\`.
+- \`agent.query({text?, within?, kind?, closed?, from?})\`: searches by word match, paginates long option lists in chunks of 50 with \`within\`/\`from\`, and with \`closed: true\` opens each inactive tab and accordion section briefly to read it, then restores it.
+- \`agent.act({steps})\`: executes multi-step tasks in one call. Targets components by ref id, accessible label, \`"Section > Label"\`, row text, or component kind. Opens closed tabs, accordions, collapsibles, and dialogs to reach a target, and puts them back if nothing matches.
+- \`createAgent({root})\` limits the agent to controls inside one element. Toasts are still reported, because they belong to the whole page.
+- \`agent.destroy()\`: call it when the owner of the bridge unmounts.
+
+## Read the Result of \`act\`
+
+\`act\` stops at the first step that fails and returns:
+
+- \`ok\`: \`true\` when every step ran and no press produced a field error. Pressing Save on an invalid form returns \`false\`.
+- \`error\`: which step failed and why.
+- \`invalid\`: every field showing an error, as \`{ref, component, label, message}\`. Errors come from \`Field.Error\` or \`aria-invalid\`, so custom controls are covered too.
+- \`messages\`: alerts and toasts that appeared during the task, as \`{component, tone, text}\`. A failed payment can leave \`ok\` as \`true\`, so read these.
+- \`pending\`: controls that are still loading.
+- \`changes\` and \`values\`: what changed, and the current value of each control.
+
+After a press, \`act\` waits while a \`Button\` has \`isLoading\`, for up to \`settleTimeout\` (3000 ms). For anything slower, add a \`waitFor\` step:
+
+\`\`\`ts
+await agent.act({
+  steps: [
+    {ref: 'Save settings', action: 'press'},
+    {ref: 'toast', action: 'waitFor', args: ['Saved']},
+  ],
+})
+\`\`\`
+
+- \`expect\` checks the state right now and fails at once.
+- \`waitFor\` keeps checking for up to \`waitTimeout\` (10000 ms). Without \`args\` it waits for a component, alert, or toast matching \`ref\`.
+- Set both limits in \`createAgent({settleTimeout, waitTimeout})\`.
+- In tests, do not wrap \`agent.act\` in React's \`act\` when the UI updates from a timer or a request. React holds those updates until its \`act\` ends.
+
+## Connect Your Model or Browser (WebMCP)
+
+Mount this once inside your app:
+
+\`\`\`tsx
+${readSource('examples/guides/agent-bridge.tsx').trim()}
+\`\`\`
+
+- \`registerTools(agent, {allow?})\` registers \`act\`, \`query\`, and \`snapshot\` on \`document.modelContext\` and returns a function that removes them. It does nothing in browsers without WebMCP.
+- To use your own model instead, pass \`agentTools\` (JSON Schema) to your LLM SDK and route the calls to \`agent.act\`, \`agent.query\`, and \`agent.snapshot\`.
+
+## Approval
+
+- \`createAgent({allow})\` is the only place that can approve a step marked \`data-agent-confirm\`. Ask a person there. Without \`allow\`, marked steps are refused with \`"Needs a person"\`.
+- \`allow\` runs for every step, and \`step.confirm\` holds the warning on marked ones.
+- \`registerTools(agent, {allow})\` can only refuse more. It runs first and never approves a marked step, so do not repeat the prompt there.
+
 ## Three Safety Marks
 
-- \`data-agent-confirm="<warning>"\`: requires \`allow(action)\` approval; without it, \`act\` refuses with \`"Needs a person"\` and closes any temporarily opened dialog or menu.
+- \`data-agent-confirm="<warning>"\`: needs approval, as above. A refused step closes any dialog or menu it opened.
 - \`data-agent-hidden\`: hides the element and its subtree from \`snapshot\`, \`query\`, and \`act\`.
-- \`data-agent-secret\`: redacts \`value\` as \`"[redacted]"\` in snapshots, \`observe()\`, and \`createHistory()\`. Password inputs and OTP \`PinInput\` fields redact automatically.
+- \`data-agent-secret\`: redacts \`value\` as \`"[redacted]"\` in snapshots, \`observe()\`, and \`createHistory()\`, and redacts marked text inside alerts. Password inputs and OTP \`PinInput\` fields redact automatically.
 
 ## Provenance, Cancellation, and Undo
 
@@ -680,6 +783,8 @@ Change callbacks receive \`details: {source: 'user' | 'agent' | 'programmatic', 
 Record and revert agent-only changes with \`createHistory(agent)\`:
 
 \`\`\`ts
+import {createHistory} from '@superslate/ui/agent'
+
 const history = createHistory(agent)
 await history.undoSource('agent')
 \`\`\`
@@ -699,6 +804,10 @@ useAgentControl({
   actions: {setValue: next => { setStars(Number(next)); return true }},
 })
 \`\`\`
+
+- Return \`false\` from an action to reject it.
+- Return \`{pending: true}\` from \`getState\` while loading, so \`act\` waits.
+- Return \`getMessages: () => [{id, text, tone}]\` from controls that announce results, so \`act\` reports them.
 `
 
 const behaviorsDoc = `# Composable Headless Behaviors (\`@superslate/ui/behaviors\`)
@@ -754,46 +863,44 @@ Always call \`resetAgentRegistry()\` in \`afterEach\` between tests.
 `
 
 for (const d of docsDirs) {
-  writeFileSync(join(d, 'llms.txt'), llmsTxt)
+  writeFileSync(join(d, 'llms.txt'), buildLlmsTxt('.'))
   writeFileSync(join(d, 'agents.md'), agentsDoc)
   writeFileSync(join(d, 'behaviors.md'), behaviorsDoc)
   writeFileSync(join(d, 'testing.md'), testingDoc)
 
   for (const record of componentRecords) {
-    const tsx = record.files.find(f => f.path.endsWith('.tsx'))?.content ?? ''
-    const propBlocks = extractPropInterfaces(tsx)
     const compMd = `# ${record.title} (\`${record.name}\`)
 
 ${record.description}
 
+## Example
+
+\`\`\`tsx
+${record.example}
+\`\`\`
+${record.notes.length > 0 ? `\n## Good to know\n\n${record.notes.map(note => `- ${note}`).join('\n')}\n` : ''}
 ## Install
 
-\`\`\`bash
-# Copy source via CLI
-npx @superslate/ui add ${record.name}
+- **npm:** \`npm install @superslate/ui\`, then import from \`@superslate/ui\` as above.
+- **Copy the code:** \`npx @superslate/ui add ${record.name}\`, then import from ${copiedImportPaths(record.files)
+      .map(path => `\`<uiDir>/${path}\``)
+      .join(' and ')}.
 
-# Or import from npm
-npm install @superslate/ui
-\`\`\`
+## Reference
 
-## Metadata
-
-- **Category:** ${record.category}
-- **State machine:** ${record.zag ?? 'None (zero external runtime dependencies)'}
-- **Exports:** ${record.exports.map(e => `\`${e}\``).join(', ') || 'See source'}
-- **Agent actions:** ${record.agentActions.length > 0 ? record.agentActions.map(a => `\`${a}\``).join(', ') : 'Presentation / non-interactive'}
+- **Exports:** ${record.exports.map(e => `\`${e}\``).join(', ')}
+- **Agent actions:** ${record.agentActions.length > 0 ? record.agentActions.map(a => `\`${a}\``).join(', ') : 'none'}
+- **State machine:** ${record.zag ?? 'none'}
 - **Registry JSON:** https://superslate.dev/ui/r/${record.name}.json
-${
-  propBlocks.length > 0
-    ? `\n## Props\n\n\`\`\`ts\n${propBlocks.join('\n\n')}\n\`\`\`\n`
-    : ''
-}`
+${record.types.length > 0 ? `\n## Types\n\n\`\`\`ts\n${[...record.types, ...(record.types.some(type => type.includes('ChangeDetails')) ? [CHANGE_DETAILS] : [])].join('\n\n')}\n\`\`\`\n` : ''}`
     writeFileSync(join(d, 'components', `${record.name}.md`), compMd)
   }
 }
 
-writeFileSync(join(rootDir, 'studio/public/llms.txt'), llmsTxt)
-writeFileSync(join(rootDir, 'studio/public/index.md'), llmsTxt)
+const siteLlmsTxt = buildLlmsTxt('https://superslate.dev/ui/docs')
+writeFileSync(join(rootDir, 'studio/public/docs/llms.txt'), siteLlmsTxt)
+writeFileSync(join(rootDir, 'studio/public/llms.txt'), siteLlmsTxt)
+writeFileSync(join(rootDir, 'studio/public/index.md'), siteLlmsTxt)
 
 console.log(
   `Built registry and agent docs for ${componentRecords.length} components and ${Object.keys(sharedRecords).length} shared files.`,

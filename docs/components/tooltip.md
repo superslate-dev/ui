@@ -2,27 +2,40 @@
 
 Hover and focus hint anchored to any trigger with configurable delay and arrow.
 
-## Install
+## Example
 
-```bash
-# Copy source via CLI
-npx @superslate/ui add tooltip
+```tsx
+import {Button, Tooltip} from '@superslate/ui'
 
-# Or import from npm
-npm install @superslate/ui
+export function Example() {
+  return (
+    <Tooltip.Root placement="top">
+      <Tooltip.Trigger asChild>
+        <Button variant="outline">Sync</Button>
+      </Tooltip.Trigger>
+      <Tooltip.Content>Last synced 2 minutes ago</Tooltip.Content>
+    </Tooltip.Root>
+  )
+}
 ```
 
-## Metadata
+## Install
 
-- **Category:** interactive
-- **State machine:** @zag-js/tooltip
-- **Exports:** `TooltipRoot`, `TooltipTrigger`, `TooltipContent`, `Tooltip`
+- **npm:** `npm install @superslate/ui`, then import from `@superslate/ui` as above.
+- **Copy the code:** `npx @superslate/ui add tooltip`, then import from `<uiDir>/components/tooltip`.
+
+## Reference
+
+- **Exports:** `Tooltip`, `TooltipContent`, `TooltipRoot`, `TooltipTrigger`
 - **Agent actions:** `close`
+- **State machine:** @zag-js/tooltip
 - **Registry JSON:** https://superslate.dev/ui/r/tooltip.json
 
-## Props
+## Types
 
 ```ts
+export type TooltipPlacement = Placement
+
 export interface TooltipRootProps {
   children: React.ReactNode
   open?: boolean
@@ -42,5 +55,12 @@ export interface TooltipTriggerProps extends React.ButtonHTMLAttributes<HTMLButt
 
 export interface TooltipContentProps extends React.HTMLAttributes<HTMLDivElement> {
   hasArrow?: boolean
+}
+
+export type ChangeSource = 'user' | 'agent' | 'programmatic'
+
+export interface ChangeDetails {
+  source: ChangeSource
+  cancel: () => void
 }
 ```

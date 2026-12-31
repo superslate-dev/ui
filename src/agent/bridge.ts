@@ -5,6 +5,8 @@ import {
   runAsAgent,
   type AgentButtonTarget,
   type AgentOptionItem,
+  type AgentRevealConfig,
+  type AgentRevealSection,
   type ObservedChange,
   type RegistryEntry,
 } from '../utils/agent-registry'
@@ -12,6 +14,7 @@ import {
   accessibleNameOf,
   compareDocumentOrder,
   confirmOf,
+  fieldErrorOf,
   isHiddenFromAgent,
   isSecretElement,
   matchesWords,
@@ -75,11 +78,27 @@ export interface AgentActError {
   candidates?: Array<{ref: string; component: string; label?: string; row?: string; section?: string}>
 }
 
+export interface AgentInvalidField {
+  ref: string
+  component: string
+  label?: string
+  message: string
+}
+
+export interface AgentMessage {
+  component: string
+  tone?: string
+  text: string
+}
+
 export interface AgentActResult {
   ok: boolean
   changes: AgentChange[]
   values: Record<string, unknown>
   error?: AgentActError
+  invalid?: AgentInvalidField[]
+  messages?: AgentMessage[]
+  pending?: string[]
 }
 
 export interface AgentQueryOptions {
@@ -111,6 +130,8 @@ export interface AgentBridgeOptions {
   allow?: AgentAllowCallback
   root?: Element | (() => Element | null | undefined)
   maxSnapshot?: number
+  settleTimeout?: number
+  waitTimeout?: number
 }
 
 export interface AgentToolDefinition {
@@ -139,12 +160,17 @@ const ACTION_SYNONYMS: Record<string, string[]> = {
 
 const MAX_INLINE_ITEMS = 10
 const QUERY_PAGE_SIZE = 50
+const PRESS_GRACE_MS = 50
+const POLL_MS = 25
+const REVEAL_TIMEOUT_MS = 150
+const DEFAULT_SETTLE_TIMEOUT_MS = 3000
+const DEFAULT_WAIT_TIMEOUT_MS = 10000
 
 export const agentTools: readonly AgentToolDefinition[] = [
   {
     name: 'act',
     description:
-      'Runs a multi-step UI task in one call and stops at the first failing step. Plan every step up front from the task wording. Each step targets a component by ref id, accessible label, "Section > Label", row text (e.g. "Maya Lin" for a row menu), or component kind (e.g. "dialog"). Automatically opens closed tabs, accordions, menus, or dialogs to reach targets. Supports setValue, setChecked, setOpen, clear, press (with optional button/item text), setPage, increment, decrement, and expect (asserts current state before saving). Steps marked with data-agent-confirm fail with "Needs a person" unless approved.',
+      'Runs a multi-step UI task in one call and stops at the first failing step. Plan every step up front from the task wording. Each step targets a component by ref id, accessible label, "Section > Label", row text (e.g. "Maya Lin" for a row menu), or component kind (e.g. "dialog"). Opens closed tabs, accordions, and dialogs to reach a target, and puts them back if nothing matches. Actions: setValue, setChecked, setOpen, clear, press (with optional button or menu item text), setPage, increment, decrement, expect (asserts current state now), and waitFor (waits for a component, alert, or toast matching ref to appear, or to match the value in args). ok: true means every step ran and no press produced a field error, so also read messages (alerts and toasts shown during the task), invalid (fields that show an error), and pending (controls still loading). Steps on controls marked data-agent-confirm fail with "Needs a person" unless a person approves them.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -153,9 +179,19 @@ export const agentTools: readonly AgentToolDefinition[] = [
           items: {
             type: 'object',
             properties: {
-              ref: {type: 'string'},
-              action: {type: 'string'},
-              args: {type: 'array', items: {}},
+              ref: {
+                type: 'string',
+                description: 'Ref id, accessible label, "Section > Label", row text, or component kind.',
+              },
+              action: {
+                type: 'string',
+                description: 'One of the actions listed for the component in snapshot, or expect or waitFor.',
+              },
+              args: {
+                type: 'array',
+                items: {},
+                description: 'Arguments for the action, e.g. ["Atlas"] for setValue or [true] for setChecked.',
+              },
             },
             required: ['ref', 'action'],
             additionalProperties: false,
@@ -169,7 +205,7 @@ export const agentTools: readonly AgentToolDefinition[] = [
   {
     name: 'query',
     description:
-      'Searches components on the page without listing everything. Use text for word matching on labels, row text, and list items; within to paginate up to 50 items inside a long list (with from offset); kind to filter by component type; and closed: true to inspect controls in closed tabs or accordion sections.',
+      'Searches components on the page without listing everything. Use text for word matching on labels, row text, and list items; within to paginate up to 50 items inside a long list (with from offset); kind to filter by component type; and closed: true to inspect controls in closed tabs or accordion sections, which opens each one briefly and then restores it.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -184,7 +220,7 @@ export const agentTools: readonly AgentToolDefinition[] = [
   {
     name: 'snapshot',
     description:
-      'Lists mounted @superslate/ui components in document order with each ref, component kind, accessible label, row text, section, state, inline items (up to 10; longer lists report more), visible buttons, confirmation warnings, redacted secrets, and available actions.',
+      'Lists mounted @superslate/ui components in document order with each ref, component kind, accessible label, row text, section, state, inline items (up to 10; longer lists report more), visible buttons, field errors, alert and toast text, confirmation warnings, redacted secrets, and available actions.',
     inputSchema: {
       type: 'object',
       properties: {},
@@ -194,13 +230,58 @@ export const agentTools: readonly AgentToolDefinition[] = [
 
 const bridgeActGuarded = new WeakMap<
   AgentBridge,
-  (input: {steps: AgentStep[]}, extraAllow?: AgentAllowCallback) => Promise<AgentActResult>
+  (input: {steps: AgentStep[]}, narrow?: AgentAllowCallback) => Promise<AgentActResult>
 >()
+
+function delay(ms: number): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, ms))
+}
 
 async function flushUi(): Promise<void> {
   await Promise.resolve()
-  await new Promise<void>(resolve => setTimeout(resolve, 0))
+  await delay(0)
   await Promise.resolve()
+}
+
+async function changeReveal(change: () => unknown, isDone: () => boolean): Promise<void> {
+  await runAsAgent(async () => {
+    await change()
+  })
+  await flushUi()
+  const deadline = Date.now() + REVEAL_TIMEOUT_MS
+  while (!isDone() && Date.now() < deadline) await delay(5)
+  await flushUi()
+}
+
+function activeSections(reveals: AgentRevealConfig): AgentRevealSection[] {
+  return reveals.getSections?.().filter(section => section.active) ?? []
+}
+
+function openSection(reveals: AgentRevealConfig, section: AgentRevealSection): Promise<void> {
+  return changeReveal(
+    () => section.open(),
+    () => activeSections(reveals).some(active => active.value === section.value),
+  )
+}
+
+function preserveSections(reveals: AgentRevealConfig): () => Promise<void> {
+  const restore = reveals.preserve?.()
+  const original = activeSections(reveals)
+  const keyOf = (sections: AgentRevealSection[]) => JSON.stringify(sections.map(s => s.value))
+  return () =>
+    changeReveal(
+      async () => {
+        if (restore) await restore()
+        else for (const section of original) await section.open()
+      },
+      () => keyOf(activeSections(reveals)) === keyOf(original),
+    )
+}
+
+function errorOf(entry: RegistryEntry, state: Record<string, unknown>): string | undefined {
+  if (entry.configRef.current.reveals) return undefined
+  if (!('value' in state) && !('checked' in state)) return undefined
+  return fieldErrorOf(resolveEntryElement(entry))
 }
 
 function getRootContainer(options: AgentBridgeOptions): Element | null {
@@ -209,7 +290,7 @@ function getRootContainer(options: AgentBridgeOptions): Element | null {
 }
 
 function isWithinRoot(entry: RegistryEntry, root: Element | null): boolean {
-  if (!root) return true
+  if (!root || entry.configRef.current.pageLevel) return true
   const els = resolveEntryElements(entry)
   if (els.length === 0) return true
   return els.some(el => root.contains(el))
@@ -317,13 +398,15 @@ function buildSnapshotEntry(
       snapshot.more = items.length
     }
   }
-  if (text && text.length > 0) snapshot.text = text
+  if (text && text.length > 0) snapshot.text = meta.secret ? ['[redacted]'] : text
   if (buttons && buttons.length > 0) {
     snapshot.buttons = buttons.filter(b => !b.disabled).map(b => b.label)
   }
   if (disabled) snapshot.disabled = true
   if (readOnly) snapshot.readOnly = true
   if (meta.confirm) snapshot.confirm = meta.confirm
+  const error = errorOf(entry, state)
+  if (error) snapshot.error = error
 
   return snapshot
 }
@@ -507,6 +590,8 @@ export function createAgent(options: AgentBridgeOptions = {}): AgentBridge {
   const store = getAgentRegistry()
   store.activeBridgeCount += 1
   const maxSnapshot = options.maxSnapshot ?? 100
+  const settleTimeout = options.settleTimeout ?? DEFAULT_SETTLE_TIMEOUT_MS
+  const waitTimeout = options.waitTimeout ?? DEFAULT_WAIT_TIMEOUT_MS
 
   function snapshot(): AgentComponent[] {
     const sorted = liveEntriesSorted(options)
@@ -626,18 +711,17 @@ export function createAgent(options: AgentBridgeOptions = {}): AgentBridge {
     if (opts.closed) {
       const revealers = sorted.filter(e => Boolean(e.configRef.current.reveals?.getSections))
       for (const rev of revealers) {
-        const sections = rev.configRef.current.reveals?.getSections?.() ?? []
-        const originalActive = sections.find(s => s.active)
+        const reveals = rev.configRef.current.reveals!
+        const sections = reveals.getSections?.() ?? []
+        if (sections.every(section => section.active)) continue
+        const restore = preserveSections(reveals)
         for (const sec of sections) {
           if (sec.active) continue
-          await runAsAgent(() => sec.open())
-          await flushUi()
+          await openSection(reveals, sec)
+          await delay(POLL_MS)
           collectCurrent()
         }
-        if (originalActive) {
-          await runAsAgent(() => originalActive.open())
-          await flushUi()
-        }
+        await restore()
       }
     }
 
@@ -658,15 +742,27 @@ export function createAgent(options: AgentBridgeOptions = {}): AgentBridge {
     })
   }
 
-  async function tryRevealTarget(refQuery: string): Promise<RegistryEntry | null> {
+  async function tryRevealTarget(
+    refQuery: string,
+    candidates: () => RegistryEntry[],
+  ): Promise<RegistryEntry | null> {
     const sorted = liveEntriesSorted(options)
     const sectionParts = refQuery.includes('>')
       ? refQuery.split('>').map(s => s.trim()).filter(Boolean)
       : []
 
+    const findRevealed = async () => {
+      const {match} = matchEntries(candidates(), refQuery)
+      if (match) return match
+      await delay(POLL_MS)
+      return matchEntries(candidates(), refQuery).match
+    }
+
     for (const entry of sorted) {
-      const reveals = entry.configRef.current.reveals
-      if (!reveals) continue
+      const cfg = entry.configRef.current
+      const reveals = cfg.reveals
+      if (!reveals || entry.component === 'menu') continue
+      if (cfg.isDisabled?.() || confirmOf(resolveEntryElements(entry))) continue
 
       if (reveals.getSections) {
         const sections = reveals.getSections()
@@ -675,24 +771,22 @@ export function createAgent(options: AgentBridgeOptions = {}): AgentBridge {
           : sections.filter(s => !s.active)
         const prioritizedSet = new Set(prioritized)
         const rest = sections.filter(s => !s.active && !prioritizedSet.has(s))
+        if (prioritized.length + rest.length === 0) continue
+        const restore = preserveSections(reveals)
         for (const sec of [...prioritized, ...rest]) {
-          await runAsAgent(() => sec.open())
-          await flushUi()
-          const found = matchEntries(liveEntriesSorted(options), refQuery)
-          if (found.match) return found.match
+          await openSection(reveals, sec)
+          const found = await findRevealed()
+          if (found) return found
         }
+        await restore()
       } else if (!reveals.isOpen()) {
         if (sectionParts.length > 1 && entry.label && !matchesWords(entry.label, sectionParts[0]!)) {
           continue
         }
-        await runAsAgent(() => reveals.open())
-        await flushUi()
-        const found = matchEntries(liveEntriesSorted(options), refQuery)
-        if (found.match) return found.match
-        if (reveals.close) {
-          await runAsAgent(() => reveals.close!())
-          await flushUi()
-        }
+        await changeReveal(() => reveals.open(), () => reveals.isOpen())
+        const found = await findRevealed()
+        if (found) return found
+        if (reveals.close) await changeReveal(() => reveals.close!(), () => !reveals.isOpen())
       }
     }
     return null
@@ -700,146 +794,212 @@ export function createAgent(options: AgentBridgeOptions = {}): AgentBridge {
 
   async function checkPermission(
     actionObj: AgentAction,
-    extraAllow?: AgentAllowCallback,
-  ): Promise<{allowed: boolean; reason?: string}> {
-    if (options.allow) {
-      const ok = await options.allow(actionObj)
-      if (!ok) {
-        return {
-          allowed: false,
-          reason: actionObj.confirm
-            ? `Needs a person: ${actionObj.confirm}`
-            : `Action "${actionObj.action}" on "${actionObj.label ?? actionObj.ref}" was refused.`,
-        }
-      }
-    } else if (actionObj.confirm && !extraAllow) {
-      return {
-        allowed: false,
-        reason: `Needs a person: ${actionObj.confirm}`,
+    narrow?: AgentAllowCallback,
+  ): Promise<string | undefined> {
+    const refusal = actionObj.confirm
+      ? `Needs a person: ${actionObj.confirm}`
+      : `Action "${actionObj.action}" on "${actionObj.label ?? actionObj.ref}" was refused.`
+    if (narrow && !(await narrow(actionObj))) return refusal
+    if (options.allow) return (await options.allow(actionObj)) ? undefined : refusal
+    return actionObj.confirm ? refusal : undefined
+  }
+
+  function visibleInvalid(): AgentInvalidField[] {
+    const fields: AgentInvalidField[] = []
+    for (const entry of liveEntriesSorted(options)) {
+      const message = errorOf(entry, entry.configRef.current.getState())
+      if (!message) continue
+      fields.push({ref: entry.ref, component: entry.component, label: entry.label, message})
+    }
+    return fields
+  }
+
+  function visibleMessages(): Map<string, AgentMessage> {
+    const found = new Map<string, AgentMessage>()
+    for (const entry of liveEntriesSorted(options)) {
+      const cfg = entry.configRef.current
+      const list = cfg.getMessages?.() ?? []
+      if (list.length === 0) continue
+      const secret = Boolean(cfg.isSecret?.() || isSecretElement(resolveEntryElements(entry)))
+      for (const item of list) {
+        if (!item.text) continue
+        found.set(`${entry.ref}:${item.id ?? ''}:${item.text}`, {
+          component: entry.component,
+          ...(item.tone ? {tone: item.tone} : {}),
+          text: secret ? '[redacted]' : item.text,
+        })
       }
     }
+    return found
+  }
 
-    if (extraAllow) {
-      const ok = await extraAllow(actionObj)
-      if (!ok) {
-        return {
-          allowed: false,
-          reason: actionObj.confirm
-            ? `Needs a person: ${actionObj.confirm}`
-            : `Action "${actionObj.action}" on "${actionObj.label ?? actionObj.ref}" was refused.`,
+  function pendingEntries(): RegistryEntry[] {
+    return liveEntriesSorted(options).filter(e => e.configRef.current.getState().pending === true)
+  }
+
+  function trackMessages() {
+    let known = new Set(visibleMessages().keys())
+    const appeared = new Map<string, AgentMessage>()
+    return {
+      check: () => {
+        const visible = visibleMessages()
+        for (const [key, message] of visible) {
+          if (!known.has(key)) appeared.set(key, message)
         }
-      }
+        known = new Set(visible.keys())
+      },
+      list: () => [...appeared.values()],
     }
+  }
 
-    return {allowed: true}
+  async function settle(before: Set<string>, graceMs: number, onPoll: () => void): Promise<void> {
+    const start = Date.now()
+    for (;;) {
+      onPoll()
+      const elapsed = Date.now() - start
+      const busy = pendingEntries().some(entry => !before.has(entry.ref))
+      if (busy ? elapsed >= settleTimeout : elapsed >= graceMs) break
+      await delay(POLL_MS)
+    }
+    await flushUi()
+    onPoll()
+  }
+
+  async function waitForTarget(refQuery: string, args: unknown[]): Promise<boolean> {
+    const deadline = Date.now() + waitTimeout
+    for (;;) {
+      const {match, ambiguous} = matchEntries(liveEntriesSorted(options), refQuery)
+      const targets = match ? [match] : (ambiguous ?? [])
+      if (args.length > 0) {
+        if (targets.some(entry => evaluateExpect(entry, args).ok)) return true
+      } else if (
+        targets.length > 0 ||
+        [...visibleMessages().values()].some(message => matchesWords(message.text, refQuery))
+      ) {
+        return true
+      }
+      if (Date.now() >= deadline) return false
+      await delay(POLL_MS)
+    }
+  }
+
+  function errorsCausedByPress(
+    before: Set<string>,
+    pressed: HTMLElement | null | undefined,
+  ): AgentInvalidField[] {
+    const form =
+      pressed instanceof HTMLButtonElement && pressed.type === 'submit' ? pressed.form : null
+    return visibleInvalid().filter(field => {
+      if (!before.has(`${field.ref}:${field.message}`)) return true
+      const entry = store.entries.get(field.ref)
+      const element = entry && resolveEntryElement(entry)
+      return Boolean(form && element && form.contains(element))
+    })
   }
 
   async function runAct(
     input: {steps: AgentStep[]},
-    extraAllow?: AgentAllowCallback,
+    narrow?: AgentAllowCallback,
   ): Promise<AgentActResult> {
     const changes: AgentChange[] = []
     const steps = input?.steps ?? []
+    const messages = trackMessages()
+
+    const finish = (error?: AgentActError): AgentActResult => {
+      messages.check()
+      const invalid = visibleInvalid()
+      const shown = messages.list()
+      const pending = pendingEntries().map(entry => entry.label ?? entry.ref)
+      return {
+        ok: !error,
+        changes,
+        values: collectValues(),
+        ...(error ? {error} : {}),
+        ...(invalid.length > 0 ? {invalid} : {}),
+        ...(shown.length > 0 ? {messages: shown} : {}),
+        ...(pending.length > 0 ? {pending} : {}),
+      }
+    }
 
     for (let i = 0; i < steps.length; i += 1) {
       const step = steps[i]!
       const args = step.args ?? []
-      let currentEntries = liveEntriesSorted(options)
-      let resolution = matchEntries(currentEntries, step.ref)
+      const fail = (message: string, candidates?: AgentActError['candidates']) =>
+        finish({
+          step: i,
+          ref: step.ref,
+          action: step.action,
+          message,
+          ...(candidates ? {candidates} : {}),
+        })
+
+      if (step.action === 'waitFor') {
+        if (await waitForTarget(step.ref, args)) {
+          messages.check()
+          continue
+        }
+        const expected = args.length > 0 ? ` to match ${JSON.stringify(args[0])}` : ''
+        return fail(`Timed out after ${waitTimeout}ms waiting for "${step.ref}"${expected}.`)
+      }
+
+      const reachable = () => {
+        const live = liveEntriesSorted(options)
+        if (step.action === 'expect') return live
+        return live.filter(
+          e => e.ref === step.ref || Object.keys(e.configRef.current.actions).length > 0,
+        )
+      }
+      let resolution = matchEntries(reachable(), step.ref)
 
       if (!resolution.match && !resolution.ambiguous) {
-        const revealed = await tryRevealTarget(step.ref)
+        const revealed = await tryRevealTarget(step.ref, reachable)
         if (revealed) {
           resolution = {match: revealed}
         }
       }
 
       if (resolution.ambiguous) {
-        return {
-          ok: false,
-          changes,
-          values: collectValues(),
-          error: {
-            step: i,
-            ref: step.ref,
-            action: step.action,
-            message: `Ambiguous ref "${step.ref}". Matches: ${resolution.ambiguous
-              .map(
-                e =>
-                  `${e.label ?? e.component} (${e.ref}${e.sections?.length ? ` in ${e.sections.join(' > ')}` : ''})`,
-              )
-              .join(', ')}`,
-            candidates: resolution.ambiguous.map(candidateSummary),
-          },
-        }
+        return fail(
+          `Ambiguous ref "${step.ref}". Matches: ${resolution.ambiguous
+            .map(
+              e =>
+                `${e.label ?? e.component} (${e.ref}${e.sections?.length ? ` in ${e.sections.join(' > ')}` : ''})`,
+            )
+            .join(', ')}`,
+          resolution.ambiguous.map(candidateSummary),
+        )
       }
 
       const target = resolution.match
       if (!target) {
-        const available = liveEntriesSorted(options)
+        const available = reachable()
           .slice(0, 20)
           .map(e => e.label ?? `${e.component}(${e.ref})`)
           .join(', ')
-        return {
-          ok: false,
-          changes,
-          values: collectValues(),
-          error: {
-            step: i,
-            ref: step.ref,
-            action: step.action,
-            message: `Component "${step.ref}" not found. Available: ${available || 'none'}`,
-          },
-        }
+        return fail(`Component "${step.ref}" not found. Available: ${available || 'none'}`)
       }
 
       const cfg = target.configRef.current
       const meta = refreshEntryMetadata(target)
+      const name = target.label ?? target.ref
 
       if (step.action === 'expect') {
         const check = evaluateExpect(target, args)
-        if (!check.ok) {
-          return {
-            ok: false,
-            changes,
-            values: collectValues(),
-            error: {
-              step: i,
-              ref: step.ref,
-              action: step.action,
-              message: check.message ?? 'Expectation failed',
-            },
-          }
-        }
+        if (!check.ok) return fail(check.message ?? 'Expectation failed')
         continue
       }
 
-      if (cfg.isDisabled?.()) {
-        return {
-          ok: false,
-          changes,
-          values: collectValues(),
-          error: {
-            step: i,
-            ref: step.ref,
-            action: step.action,
-            message: `"${target.label ?? target.ref}" is disabled.`,
-          },
-        }
-      }
+      if (cfg.isDisabled?.()) return fail(`"${name}" is disabled.`)
+      if (cfg.isReadOnly?.()) return fail(`"${name}" is read-only.`)
 
-      if (cfg.isReadOnly?.()) {
-        return {
-          ok: false,
-          changes,
-          values: collectValues(),
-          error: {
-            step: i,
-            ref: step.ref,
-            action: step.action,
-            message: `"${target.label ?? target.ref}" is read-only.`,
-          },
-        }
+      const invalidBefore = new Set(visibleInvalid().map(f => `${f.ref}:${f.message}`))
+      const pendingBefore = new Set(pendingEntries().map(entry => entry.ref))
+      const failureAfterPress = (pressed: HTMLElement | null | undefined, label: string) => {
+        const caused = errorsCausedByPress(invalidBefore, pressed)
+        if (caused.length === 0) return undefined
+        return `Pressed "${label}", but the page reported errors: ${caused
+          .map(f => `${f.label ?? f.ref}: ${f.message}`)
+          .join('; ')}`
       }
 
       if (step.action === 'press' && args.length > 0 && typeof args[0] === 'string') {
@@ -848,9 +1008,12 @@ export function createAgent(options: AgentBridgeOptions = {}): AgentBridge {
         let openedTemporarily = false
 
         if (reveals && !reveals.isOpen()) {
-          await runAsAgent(() => reveals.open())
-          await flushUi()
+          await changeReveal(() => reveals.open(), () => reveals.isOpen())
           openedTemporarily = true
+        }
+        const closeAgain = async () => {
+          if (!openedTemporarily || !reveals?.close) return
+          await changeReveal(() => reveals.close!(), () => !reveals.isOpen())
         }
 
         const freshCfg = target.configRef.current
@@ -858,25 +1021,13 @@ export function createAgent(options: AgentBridgeOptions = {}): AgentBridge {
         const button = findButton(buttons, buttonQuery)
 
         if (!button) {
-          if (openedTemporarily && reveals?.close) {
-            await runAsAgent(() => reveals.close!())
-            await flushUi()
-          }
-          return {
-            ok: false,
-            changes,
-            values: collectValues(),
-            error: {
-              step: i,
-              ref: step.ref,
-              action: step.action,
-              message: `Button or item "${buttonQuery}" not found in "${target.label ?? target.ref}". Available: ${buttons.map(b => b.label).join(', ') || 'none'}`,
-            },
-          }
+          await closeAgain()
+          return fail(
+            `Button or item "${buttonQuery}" not found in "${name}". Available: ${buttons.map(b => b.label).join(', ') || 'none'}`,
+          )
         }
 
-        const pressConfirm = confirmOf([...meta.elements, button.element])
-        const perm = await checkPermission(
+        const refusal = await checkPermission(
           {
             ref: target.ref,
             component: target.component,
@@ -884,53 +1035,34 @@ export function createAgent(options: AgentBridgeOptions = {}): AgentBridge {
             row: target.row,
             action: 'press',
             args: [button.label],
-            confirm: pressConfirm,
+            confirm: confirmOf([...meta.elements, button.element]),
           },
-          extraAllow,
+          narrow,
         )
-
-        if (!perm.allowed) {
-          if (openedTemporarily && reveals?.close) {
-            await runAsAgent(() => reveals.close!())
-            await flushUi()
-          }
-          return {
-            ok: false,
-            changes,
-            values: collectValues(),
-            error: {
-              step: i,
-              ref: step.ref,
-              action: step.action,
-              message: perm.reason ?? 'Refused',
-            },
-          }
+        if (refusal) {
+          await closeAgain()
+          return fail(refusal)
         }
 
         const beforeState = sanitizeState(freshCfg.getState(), meta.secret)
         await runAsAgent(() => button.press())
         await flushUi()
+        await settle(pendingBefore, PRESS_GRACE_MS, messages.check)
         const afterState = sanitizeState(target.configRef.current.getState(), meta.secret)
         recordStateDiff(target, beforeState, afterState, changes, 'press', button.label)
+        const failure = failureAfterPress(button.element, button.label)
+        if (failure) return fail(failure)
         continue
       }
 
       const fn = cfg.actions[step.action]
       if (typeof fn !== 'function') {
-        return {
-          ok: false,
-          changes,
-          values: collectValues(),
-          error: {
-            step: i,
-            ref: step.ref,
-            action: step.action,
-            message: `Action "${step.action}" is not available on "${target.label ?? target.ref}". Available: ${Object.keys(cfg.actions).join(', ') || 'none'}`,
-          },
-        }
+        return fail(
+          `Action "${step.action}" is not available on "${name}". Available: ${Object.keys(cfg.actions).join(', ') || 'none'}`,
+        )
       }
 
-      const perm = await checkPermission(
+      const refusal = await checkPermission(
         {
           ref: target.ref,
           component: target.component,
@@ -940,76 +1072,34 @@ export function createAgent(options: AgentBridgeOptions = {}): AgentBridge {
           args,
           confirm: meta.confirm,
         },
-        extraAllow,
+        narrow,
       )
-
-      if (!perm.allowed) {
-        return {
-          ok: false,
-          changes,
-          values: collectValues(),
-          error: {
-            step: i,
-            ref: step.ref,
-            action: step.action,
-            message: perm.reason ?? 'Refused',
-          },
-        }
-      }
+      if (refusal) return fail(refusal)
 
       const beforeState = sanitizeState(cfg.getState(), meta.secret)
       try {
         const {result, canceled} = await runAsAgent(() => fn(...args))
         await flushUi()
-        if (canceled) {
-          return {
-            ok: false,
-            changes,
-            values: collectValues(),
-            error: {
-              step: i,
-              ref: step.ref,
-              action: step.action,
-              message: `Change on "${target.label ?? target.ref}" was canceled by the application.`,
-            },
-          }
-        }
+        if (canceled) return fail(`Change on "${name}" was canceled by the application.`)
         if (result === false) {
-          return {
-            ok: false,
-            changes,
-            values: collectValues(),
-            error: {
-              step: i,
-              ref: step.ref,
-              action: step.action,
-              message: `Action "${step.action}" on "${target.label ?? target.ref}" could not be applied with args ${JSON.stringify(args)}.`,
-            },
-          }
+          return fail(
+            `Action "${step.action}" on "${name}" could not be applied with args ${JSON.stringify(args)}.`,
+          )
         }
+        await settle(pendingBefore, step.action === 'press' ? PRESS_GRACE_MS : 0, messages.check)
       } catch (err) {
-        return {
-          ok: false,
-          changes,
-          values: collectValues(),
-          error: {
-            step: i,
-            ref: step.ref,
-            action: step.action,
-            message: err instanceof Error ? err.message : String(err),
-          },
-        }
+        return fail(err instanceof Error ? err.message : String(err))
       }
 
       const afterState = sanitizeState(target.configRef.current.getState(), meta.secret)
       recordStateDiff(target, beforeState, afterState, changes, step.action)
+      if (step.action === 'press') {
+        const failure = failureAfterPress(meta.element, name)
+        if (failure) return fail(failure)
+      }
     }
 
-    return {
-      ok: true,
-      changes,
-      values: collectValues(),
-    }
+    return finish()
   }
 
   function recordStateDiff(
@@ -1090,7 +1180,7 @@ interface ModelContextLike {
 
 export function registerTools(
   agent: AgentBridge,
-  options: {allow: AgentAllowCallback},
+  options: {allow?: AgentAllowCallback} = {},
 ): () => void {
   if (typeof document === 'undefined') return () => {}
   const modelContext = (document as Document & {modelContext?: ModelContextLike}).modelContext
@@ -1109,7 +1199,7 @@ export function registerTools(
           description: tool.description,
           inputSchema: tool.inputSchema,
           annotations: {
-            readOnlyHint: tool.name === 'snapshot' || tool.name === 'query',
+            readOnlyHint: tool.name === 'snapshot',
             untrustedContentHint: true,
             consequentialHint: tool.name === 'act',
           },

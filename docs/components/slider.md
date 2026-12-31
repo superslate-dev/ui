@@ -2,25 +2,45 @@
 
 Single or range value slider with keyboard stepping, min/max bounds, and formatted readout.
 
-## Install
+## Example
 
-```bash
-# Copy source via CLI
-npx @superslate/ui add slider
+```tsx
+import * as React from 'react'
+import {Slider} from '@superslate/ui'
 
-# Or import from npm
-npm install @superslate/ui
+export function Example() {
+  const [concurrency, setConcurrency] = React.useState([6])
+
+  return (
+    <Slider
+      label="Worker concurrency"
+      min={1}
+      max={16}
+      value={concurrency}
+      onValueChange={next => setConcurrency(next)}
+      showValue
+    />
+  )
+}
 ```
 
-## Metadata
+## Good to know
 
-- **Category:** interactive
-- **State machine:** @zag-js/slider
+- `value` is an array: one number for a single thumb, two for a range.
+
+## Install
+
+- **npm:** `npm install @superslate/ui`, then import from `@superslate/ui` as above.
+- **Copy the code:** `npx @superslate/ui add slider`, then import from `<uiDir>/components/slider/Slider`.
+
+## Reference
+
 - **Exports:** `Slider`
 - **Agent actions:** `setValue`, `increment`, `decrement`
+- **State machine:** @zag-js/slider
 - **Registry JSON:** https://superslate.dev/ui/r/slider.json
 
-## Props
+## Types
 
 ```ts
 export interface SliderProps {
@@ -39,5 +59,12 @@ export interface SliderProps {
   name?: string
   'aria-label'?: string
   className?: string
+}
+
+export type ChangeSource = 'user' | 'agent' | 'programmatic'
+
+export interface ChangeDetails {
+  source: ChangeSource
+  cancel: () => void
 }
 ```

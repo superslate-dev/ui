@@ -45,7 +45,7 @@ export function NumberInput({
   'aria-label': ariaLabel,
   className,
 }: NumberInputProps) {
-  const {field, isInvalid, isDisabled, isRequired} = useFieldControl({invalid, disabled, required})
+  const {field, isInvalid, isDisabled, isRequired, describedBy} = useFieldControl({invalid, disabled, required})
   const isControlled = value !== undefined
   const rootRef = React.useRef<HTMLDivElement | null>(null)
   const apiRef = React.useRef<ReturnType<typeof numberInput.connect> | null>(null)
@@ -91,6 +91,7 @@ export function NumberInput({
 
   const service = useMachine(numberInput.machine, {
     id: React.useId(),
+    ids: field ? {input: field.id, label: field.labelId} : undefined,
     ...(isControlled ? {value} : {defaultValue}),
     min,
     max,
@@ -130,7 +131,6 @@ export function NumberInput({
     <div
       ref={rootRef}
       {...api.getRootProps()}
-      aria-label={ariaLabel}
       data-ss-ui="number-input"
       className={cn(classes.root, className)}
     >
@@ -148,7 +148,8 @@ export function NumberInput({
         </button>
         <input
           {...api.getInputProps()}
-          id={field?.id}
+          aria-label={ariaLabel}
+          aria-describedby={describedBy}
           placeholder={placeholder}
           aria-invalid={isInvalid || undefined}
           className={classes.input}

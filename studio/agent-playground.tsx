@@ -112,7 +112,7 @@ function useAgentConsole(scopeRef: React.RefObject<HTMLDivElement | null>): Agen
     historyRef.current = history
     const scheduledRefresh = createCoalescedTask(refreshInspectors)
     const unsub = agent.subscribe(scheduledRefresh.schedule)
-    const unregisterWebMcp = registerTools(agent, {allow: () => true})
+    const unregisterWebMcp = registerTools(agent)
     ;(window as Window & {__superslateAgent?: typeof agent}).__superslateAgent = agent
 
     const timer = setTimeout(refreshInspectors, 20)

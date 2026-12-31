@@ -79,6 +79,12 @@ export function TabsRoot({
     reveals: {
       isOpen: () => true,
       open: () => {},
+      preserve: () => {
+        const previous = apiRef.current?.value ?? null
+        return () => {
+          if (previous !== null) apiRef.current?.setValue(previous)
+        }
+      },
       getSections: () => {
         const currentVal = apiRef.current?.value
         return readTabsItems(rootRef.current)

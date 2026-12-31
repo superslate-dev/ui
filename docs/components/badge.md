@@ -2,27 +2,47 @@
 
 Compact status and category tag with semantic color tokens.
 
-## Install
+## Example
 
-```bash
-# Copy source via CLI
-npx @superslate/ui add badge
+```tsx
+import {Badge} from '@superslate/ui'
 
-# Or import from npm
-npm install @superslate/ui
+export function Example() {
+  return (
+    <>
+      <Badge variant="success" dot>Active</Badge>
+      <Badge variant="outline" size="sm">Invited</Badge>
+    </>
+  )
+}
 ```
 
-## Metadata
+## Install
 
-- **Category:** core
-- **State machine:** None (zero external runtime dependencies)
+- **npm:** `npm install @superslate/ui`, then import from `@superslate/ui` as above.
+- **Copy the code:** `npx @superslate/ui add badge`, then import from `<uiDir>/components/badge/Badge`.
+
+## Reference
+
 - **Exports:** `Badge`
-- **Agent actions:** Presentation / non-interactive
+- **Agent actions:** none
+- **State machine:** none
 - **Registry JSON:** https://superslate.dev/ui/r/badge.json
 
-## Props
+## Types
 
 ```ts
+export type BadgeVariant =
+  | 'default'
+  | 'secondary'
+  | 'outline'
+  | 'success'
+  | 'warning'
+  | 'destructive'
+  | 'info'
+
+export type BadgeSize = 'sm' | 'md'
+
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
   variant?: BadgeVariant
   size?: BadgeSize

@@ -16,6 +16,8 @@ interface RegistryItem {
   description: string
   agentActions?: string[]
   exports?: string[]
+  notes?: string[]
+  example?: string
   dependencies: string[]
   registryDependencies: string[]
   files: RegistryFile[]
@@ -26,7 +28,7 @@ interface RegistryIndex {
   version: string
   homepage: string
   llmsTxt?: string
-  items: Array<Omit<RegistryItem, 'files'> & {url: string; docsUrl?: string}>
+  items: Array<Omit<RegistryItem, 'files' | 'notes' | 'example'> & {url: string; docsUrl?: string}>
 }
 
 interface SharedRecord {
@@ -173,7 +175,7 @@ function runList(args: string[]) {
     console.log(JSON.stringify(index, null, 2))
     return
   }
-  console.log(`${index.name} v${index.version} — ${index.items.length} components\n`)
+  console.log(`${index.name} v${index.version}: ${index.items.length} components\n`)
   for (const item of index.items) {
     const tag = item.zag ? `[${item.zag}]` : item.category === 'interactive' ? '[behaviors]' : '[core]'
     console.log(`  ${item.name.padEnd(15)} ${tag.padEnd(24)} ${item.description}`)
@@ -206,6 +208,8 @@ function runInfo(args: string[]) {
   console.log(`  agentActions: ${(item.agentActions ?? []).join(', ') || 'none'}`)
   console.log(`  dependencies: ${item.dependencies.join(', ') || 'none'}`)
   console.log(`  files:        ${item.files.map(f => f.path).join(', ')}`)
+  for (const note of item.notes ?? []) console.log(`  note:         ${note}`)
+  if (item.example) console.log(`\n${item.example}`)
 }
 
 function runAdd(args: string[]) {
@@ -300,7 +304,7 @@ function runAdd(args: string[]) {
 }
 
 function showHelp() {
-  console.log(`@superslate/ui — Agent-Ready Zag.js + CSS Modules UI CLI
+  console.log(`@superslate/ui: Agent-Ready Zag.js + CSS Modules UI CLI
 
 Usage:
   npx @superslate/ui init [--dir src/components/ui] [--with-agent] [--with-behaviors] [--overwrite]

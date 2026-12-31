@@ -53,21 +53,21 @@ export function Example() {
 npx skills add superslate-dev/ui --skill superslate-ui
 ```
 
-Version-pinned Markdown docs also ship directly inside `node_modules/@superslate/ui/docs/llms.txt`.
+Version-pinned Markdown docs, with a complete example for every component, also ship inside the package at `node_modules/@superslate/ui/docs/llms.txt`.
 
 ## Runtime Agent Bridge & WebMCP (`@superslate/ui/agent`)
 
 Every interactive and form primitive automatically joins a zero-overhead live registry so an AI agent or WebMCP browser can read component state (`snapshot`, `query`) and run multi-step workflows (`act`) through component APIs instead of screenshots or brittle click loops.
 
 ```ts
-import {createAgent, agentTools, registerTools, createHistory} from '@superslate/ui/agent'
+import {createAgent, registerTools, createHistory} from '@superslate/ui/agent'
 
 const agent = createAgent({
   allow: step => !step.confirm || window.confirm(step.confirm),
 })
 
 // Drive multiple controls in one call (auto-opens closed tabs, accordions, menus, and dialogs):
-await agent.act({
+const result = await agent.act({
   steps: [
     {ref: 'Project name', action: 'setValue', args: ['Atlas']},
     {ref: 'Primary region', action: 'setValue', args: ['EU Central (Frankfurt)']},
@@ -76,16 +76,20 @@ await agent.act({
   ],
 })
 
+// result.ok, result.invalid (field errors), result.messages (alerts and toasts), result.pending
+
 // Register act / query / snapshot tools with WebMCP-capable browsers:
-const unregister = registerTools(agent, {allow: () => true})
+const unregister = registerTools(agent)
 
 // Undo only changes made by the agent:
 const history = createHistory(agent)
 await history.undoSource('agent')
 ```
 
+`act` waits for loading buttons, fails when a press produces field errors, and reports the alerts and toasts it caused. Use `waitFor` steps for slower work.
+
 Safety marks work on any element or ancestor:
-- `data-agent-confirm="<warning>"`: blocks destructive steps until `allow(step)` approves (or returns `"Needs a person"`).
+- `data-agent-confirm="<warning>"`: blocks a step until `createAgent({allow})` approves it. Without `allow`, or when it says no, `act` returns `"Needs a person"`.
 - `data-agent-hidden`: hides a region from `snapshot`, `query`, and `act`.
 - `data-agent-secret`: redacts sensitive values as `"[redacted]"` (automatic on password inputs and OTP `PinInput`).
 

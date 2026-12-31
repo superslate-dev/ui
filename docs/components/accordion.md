@@ -2,25 +2,44 @@
 
 Vertically stacked disclosure sections powered by Zag.js.
 
-## Install
+## Example
 
-```bash
-# Copy source via CLI
-npx @superslate/ui add accordion
+```tsx
+import {Accordion} from '@superslate/ui'
 
-# Or import from npm
-npm install @superslate/ui
+export function Example() {
+  return (
+    <Accordion.Root aria-label="Questions" variant="bordered" defaultValue={['refunds']}>
+      <Accordion.Item value="refunds">
+        <Accordion.Trigger>What is the refund window?</Accordion.Trigger>
+        <Accordion.Content>14 days from purchase.</Accordion.Content>
+      </Accordion.Item>
+      <Accordion.Item value="seats">
+        <Accordion.Trigger>Can I add seats later?</Accordion.Trigger>
+        <Accordion.Content>Yes, at any time.</Accordion.Content>
+      </Accordion.Item>
+    </Accordion.Root>
+  )
+}
 ```
 
-## Metadata
+## Good to know
 
-- **Category:** interactive
-- **State machine:** @zag-js/accordion
-- **Exports:** `AccordionRoot`, `AccordionItem`, `AccordionTrigger`, `AccordionContent`, `Accordion`
+- `value` is an array of open item values, even when only one can be open.
+
+## Install
+
+- **npm:** `npm install @superslate/ui`, then import from `@superslate/ui` as above.
+- **Copy the code:** `npx @superslate/ui add accordion`, then import from `<uiDir>/components/accordion`.
+
+## Reference
+
+- **Exports:** `Accordion`, `AccordionContent`, `AccordionItem`, `AccordionRoot`, `AccordionTrigger`
 - **Agent actions:** `setValue`, `expand`, `collapse`
+- **State machine:** @zag-js/accordion
 - **Registry JSON:** https://superslate.dev/ui/r/accordion.json
 
-## Props
+## Types
 
 ```ts
 export interface AccordionRootProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'defaultValue'> {
@@ -36,5 +55,12 @@ export interface AccordionRootProps extends Omit<React.HTMLAttributes<HTMLDivEle
 export interface AccordionItemProps extends React.HTMLAttributes<HTMLDivElement> {
   value: string
   disabled?: boolean
+}
+
+export type ChangeSource = 'user' | 'agent' | 'programmatic'
+
+export interface ChangeDetails {
+  source: ChangeSource
+  cancel: () => void
 }
 ```

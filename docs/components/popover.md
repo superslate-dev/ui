@@ -2,27 +2,43 @@
 
 Floating surface anchored to a trigger with arrow support and click-outside dismissal.
 
-## Install
+## Example
 
-```bash
-# Copy source via CLI
-npx @superslate/ui add popover
+```tsx
+import {Button, Popover} from '@superslate/ui'
 
-# Or import from npm
-npm install @superslate/ui
+export function Example() {
+  return (
+    <Popover.Root placement="bottom">
+      <Popover.Trigger asChild>
+        <Button variant="outline">Rate limit</Button>
+      </Popover.Trigger>
+      <Popover.Content hasArrow>
+        <Popover.Title>API rate limit</Popover.Title>
+        <Popover.Description>600 requests per minute.</Popover.Description>
+      </Popover.Content>
+    </Popover.Root>
+  )
+}
 ```
 
-## Metadata
+## Install
 
-- **Category:** interactive
-- **State machine:** @zag-js/popover
-- **Exports:** `PopoverRoot`, `PopoverTrigger`, `PopoverContent`, `PopoverHeader`, `PopoverTitle`, `PopoverDescription`, `PopoverClose`, `Popover`
+- **npm:** `npm install @superslate/ui`, then import from `@superslate/ui` as above.
+- **Copy the code:** `npx @superslate/ui add popover`, then import from `<uiDir>/components/popover`.
+
+## Reference
+
+- **Exports:** `Popover`, `PopoverClose`, `PopoverContent`, `PopoverDescription`, `PopoverHeader`, `PopoverRoot`, `PopoverTitle`, `PopoverTrigger`
 - **Agent actions:** `setOpen`, `press`
+- **State machine:** @zag-js/popover
 - **Registry JSON:** https://superslate.dev/ui/r/popover.json
 
-## Props
+## Types
 
 ```ts
+export type PopoverPlacement = Placement
+
 export interface PopoverRootProps {
   children: React.ReactNode
   open?: boolean
@@ -44,5 +60,12 @@ export interface PopoverContentProps extends React.HTMLAttributes<HTMLDivElement
 
 export interface PopoverCloseProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   asChild?: boolean
+}
+
+export type ChangeSource = 'user' | 'agent' | 'programmatic'
+
+export interface ChangeDetails {
+  source: ChangeSource
+  cancel: () => void
 }
 ```

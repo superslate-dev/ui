@@ -42,4 +42,6 @@ checkPattern(container, 'tabs')
 checkPattern(container, 'command')
 ```
 
-Always confirm destructive `data-agent-confirm` controls fail when unapproved and succeed when `allow` returns `true`.
+Always confirm that `data-agent-confirm` controls fail when unapproved and succeed when `createAgent({allow})` returns `true`.
+
+Do not wrap `agent.act` in React's `act` when the UI updates from a timer or a request. React holds those updates until its `act` ends, so the bridge would wait for `settleTimeout`.
