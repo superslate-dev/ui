@@ -1,4 +1,4 @@
-# @superslate/ui (v0.3.0)
+# @superslate/ui (v0.4.0)
 
 > Accessible React 19 UI primitives built on Zag.js state machines, plain CSS Modules, OKLCH semantic tokens, composable headless behaviors, and a built-in runtime Agent Bridge + WebMCP adapter. Zero Tailwind required.
 
