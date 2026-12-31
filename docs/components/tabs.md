@@ -2,27 +2,42 @@
 
 Horizontal or vertical tabbed panels in line and pill styles with roving focus and automatic agent reveal.
 
-## Install
+## Example
 
-```bash
-# Copy source via CLI
-npx @superslate/ui add tabs
+```tsx
+import {Tabs} from '@superslate/ui'
 
-# Or import from npm
-npm install @superslate/ui
+export function Example() {
+  return (
+    <Tabs.Root aria-label="Project" defaultValue="overview">
+      <Tabs.List>
+        <Tabs.Trigger value="overview">Overview</Tabs.Trigger>
+        <Tabs.Trigger value="secrets">Secrets</Tabs.Trigger>
+      </Tabs.List>
+      <Tabs.Content value="overview">Overview panel</Tabs.Content>
+      <Tabs.Content value="secrets">Secrets panel</Tabs.Content>
+    </Tabs.Root>
+  )
+}
 ```
 
-## Metadata
+## Install
 
-- **Category:** interactive
-- **State machine:** @zag-js/tabs
-- **Exports:** `TabsRoot`, `TabsList`, `TabsTrigger`, `TabsContent`, `Tabs`
+- **npm:** `npm install @superslate/ui`, then import from `@superslate/ui` as above.
+- **Copy the code:** `npx @superslate/ui add tabs`, then import from `<uiDir>/components/tabs`.
+
+## Reference
+
+- **Exports:** `Tabs`, `TabsContent`, `TabsList`, `TabsRoot`, `TabsTrigger`
 - **Agent actions:** `setValue`
+- **State machine:** @zag-js/tabs
 - **Registry JSON:** https://superslate.dev/ui/r/tabs.json
 
-## Props
+## Types
 
 ```ts
+export type TabsVariant = 'line' | 'pill'
+
 export interface TabsRootProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'defaultValue'> {
   value?: string
   defaultValue?: string
@@ -40,5 +55,12 @@ export interface TabsTriggerProps extends React.ButtonHTMLAttributes<HTMLButtonE
 
 export interface TabsContentProps extends React.HTMLAttributes<HTMLDivElement> {
   value: string
+}
+
+export type ChangeSource = 'user' | 'agent' | 'programmatic'
+
+export interface ChangeDetails {
+  source: ChangeSource
+  cancel: () => void
 }
 ```

@@ -4,6 +4,7 @@ import classes from './field.module.css'
 
 export interface FieldContextValue {
   id: string
+  labelId: string
   descriptionId: string
   errorId: string
   invalid: boolean
@@ -71,6 +72,7 @@ export function FieldRoot({
   const value = React.useMemo<FieldContextValue>(
     () => ({
       id: fieldId,
+      labelId: `${fieldId}-label`,
       descriptionId: `${fieldId}-description`,
       errorId: `${fieldId}-error`,
       invalid,
@@ -104,6 +106,7 @@ export function FieldLabel({required, className, children, htmlFor, ...props}: F
   const isRequired = required ?? ctx?.required ?? false
   return (
     <label
+      id={ctx?.labelId}
       htmlFor={htmlFor ?? ctx?.id}
       className={cn(classes.label, ctx?.disabled && classes.labelDisabled, className)}
       {...props}
@@ -132,6 +135,7 @@ export function FieldError({id, className, ...props}: React.HTMLAttributes<HTMLP
   return (
     <p
       id={id ?? ctx?.errorId}
+      data-ss-ui="field-error"
       role="alert"
       aria-live="polite"
       className={cn(classes.error, className)}

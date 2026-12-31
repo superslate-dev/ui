@@ -39,6 +39,29 @@ describe('superslate-ui CLI and registry', () => {
     }
   })
 
+  test('packaged docs links resolve on disk and every component page is complete', () => {
+    const llms = readFileSync(join(rootDir, 'docs/llms.txt'), 'utf8')
+    const links = [...llms.matchAll(/\]\(([^)]+)\)/g)].map(match => match[1]!)
+    expect(links.length).toBe(38)
+    for (const link of links) {
+      expect(existsSync(join(rootDir, 'docs', link)), link).toBe(true)
+    }
+
+    const publicTypes = readFileSync(join(rootDir, 'src/index.ts'), 'utf8')
+    for (const link of links.filter(item => item.includes('/components/'))) {
+      const page = readFileSync(join(rootDir, 'docs', link), 'utf8')
+      expect(page, link).toContain('## Example')
+      const exportsLine = page.match(/\*\*Exports:\*\* (.+)/)?.[1] ?? ''
+      const names = [...exportsLine.matchAll(/`(\w+)`/g)].map(match => match[1]!)
+      expect(names.length, link).toBeGreaterThan(0)
+      for (const name of names) expect(publicTypes).toContain(name)
+    }
+    expect(readFileSync(join(rootDir, 'docs/components/toast.md'), 'utf8')).toContain('`toaster`')
+    expect(readFileSync(join(rootDir, 'studio/public/llms.txt'), 'utf8')).toContain(
+      '](https://superslate.dev/ui/docs/components/dialog.md)',
+    )
+  })
+
   test('init and add copy source files, agent bridge, behaviors, and transitive deps', () => {
     const workDir = mkdtempSync(join(tmpdir(), 'superslate-ui-cli-'))
     try {
@@ -75,10 +98,11 @@ describe('superslate-ui CLI and registry', () => {
 
       const infoJson = JSON.parse(
         execFileSync('bun', [cliEntry, 'info', 'combobox', '--json'], {encoding: 'utf8'}),
-      ) as {name: string; zag: string; agentActions: string[]}
+      ) as {name: string; zag: string; agentActions: string[]; example: string}
       expect(infoJson.name).toBe('combobox')
       expect(infoJson.zag).toBe('@zag-js/combobox')
       expect(infoJson.agentActions).toContain('setValue')
+      expect(infoJson.example).toContain("import {Combobox, Field} from '@superslate/ui'")
     } finally {
       rmSync(workDir, {recursive: true, force: true})
     }

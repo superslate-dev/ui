@@ -59,12 +59,10 @@ function useTextControl<E extends TextElement>({
     getState: () => {
       const el = elementRef.current
       const current = el ? el.value : value !== undefined ? String(value) : ''
-      const errorEl = field && isInvalid && typeof document !== 'undefined' ? document.getElementById(field.errorId) : null
       return {
         value: current,
         ...(placeholder ? {placeholder} : {}),
         ...(isRequired ? {required: true} : {}),
-        ...(errorEl?.textContent ? {error: errorEl.textContent.trim()} : {}),
       }
     },
     actions: {

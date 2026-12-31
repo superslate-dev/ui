@@ -2,25 +2,34 @@
 
 Pulsing loading placeholder in rect, text, and circle variants.
 
-## Install
+## Example
 
-```bash
-# Copy source via CLI
-npx @superslate/ui add skeleton
+```tsx
+import {Skeleton} from '@superslate/ui'
 
-# Or import from npm
-npm install @superslate/ui
+export function Example() {
+  return (
+    <>
+      <Skeleton variant="circle" width={40} height={40} />
+      <Skeleton variant="text" width="80%" />
+    </>
+  )
+}
 ```
 
-## Metadata
+## Install
 
-- **Category:** core
-- **State machine:** None (zero external runtime dependencies)
+- **npm:** `npm install @superslate/ui`, then import from `@superslate/ui` as above.
+- **Copy the code:** `npx @superslate/ui add skeleton`, then import from `<uiDir>/components/skeleton/Skeleton`.
+
+## Reference
+
 - **Exports:** `Skeleton`
-- **Agent actions:** Presentation / non-interactive
+- **Agent actions:** none
+- **State machine:** none
 - **Registry JSON:** https://superslate.dev/ui/r/skeleton.json
 
-## Props
+## Types
 
 ```ts
 export interface SkeletonProps extends React.HTMLAttributes<HTMLDivElement> {

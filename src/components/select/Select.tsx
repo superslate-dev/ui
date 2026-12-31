@@ -24,7 +24,8 @@ const SelectContext = React.createContext<{
   api: SelectApi
   items: SelectOption[]
   invalid: boolean
-  triggerId?: string
+  ariaLabel?: string
+  describedBy?: string
 } | null>(null)
 
 function useSelectContext() {
@@ -86,7 +87,7 @@ export function SelectRoot<T extends SelectOption = SelectOption>({
   className,
   children,
 }: SelectRootProps<T>) {
-  const {field, isInvalid, isDisabled, isRequired} = useFieldControl({invalid, disabled, required})
+  const {field, isInvalid, isDisabled, isRequired, describedBy} = useFieldControl({invalid, disabled, required})
   const isControlled = value !== undefined
   const rootRef = React.useRef<HTMLDivElement | null>(null)
   const apiRef = React.useRef<SelectApi | null>(null)
@@ -155,6 +156,7 @@ export function SelectRoot<T extends SelectOption = SelectOption>({
 
   const service = useMachine(select.machine, {
     id: React.useId(),
+    ids: field ? {trigger: field.id, label: field.labelId} : undefined,
     collection,
     ...(isControlled ? {value} : {defaultValue}),
     multiple,
@@ -195,8 +197,8 @@ export function SelectRoot<T extends SelectOption = SelectOption>({
   })
 
   const ctx = React.useMemo(
-    () => ({api, items, invalid: isInvalid, triggerId: field?.id}),
-    [api, items, isInvalid, field?.id],
+    () => ({api, items, invalid: isInvalid, ariaLabel, describedBy}),
+    [api, items, isInvalid, ariaLabel, describedBy],
   )
 
   return (
@@ -204,7 +206,6 @@ export function SelectRoot<T extends SelectOption = SelectOption>({
       <div
         ref={rootRef}
         {...api.getRootProps()}
-        aria-label={ariaLabel}
         data-ss-ui="select"
         className={cn(classes.root, className)}
       >
@@ -224,15 +225,16 @@ export function SelectTrigger({
   children,
   ...props
 }: SelectTriggerProps) {
-  const {api, invalid, triggerId} = useSelectContext()
+  const {api, invalid, ariaLabel, describedBy} = useSelectContext()
   return (
     <div {...api.getControlProps()} className={classes.control}>
       <button
         {...api.getTriggerProps()}
-        id={props.id ?? triggerId}
+        {...(ariaLabel ? {'aria-label': ariaLabel, 'aria-labelledby': undefined} : {})}
         type="button"
         data-placeholder-shown={api.valueAsString ? undefined : ''}
         aria-invalid={invalid || undefined}
+        aria-describedby={describedBy}
         className={cn(classes.trigger, invalid && classes.invalid, className)}
         {...props}
       >
@@ -251,7 +253,7 @@ export function SelectContent({
   emptyText = 'No options',
   ...props
 }: React.HTMLAttributes<HTMLDivElement> & {emptyText?: string}) {
-  const {api, items} = useSelectContext()
+  const {api, items, ariaLabel} = useSelectContext()
   if (!api.open) return null
 
   return (
@@ -259,6 +261,7 @@ export function SelectContent({
       <div {...api.getPositionerProps()} className={classes.positioner}>
         <div
           {...api.getContentProps()}
+          {...(ariaLabel ? {'aria-label': ariaLabel, 'aria-labelledby': undefined} : {})}
           data-ss-ui="select-content"
           className={cn(classes.content, className)}
           {...props}

@@ -1,5 +1,5 @@
 import * as React from 'react'
-import {useAgentControl} from '../../utils/agent-registry'
+import {collectTextLines, useAgentControl} from '../../utils/agent-registry'
 import {cn} from '../../utils/cn'
 import {
   AlertCircleIcon,
@@ -41,18 +41,15 @@ export function Alert({
 }: AlertProps) {
   const Icon = VARIANT_ICON[variant]
   const rootRef = React.useRef<HTMLDivElement | null>(null)
+  const bodyRef = React.useRef<HTMLDivElement | null>(null)
 
   useAgentControl({
     component: 'alert',
     elementRef: rootRef,
-    isShown: () => Boolean(onClose),
-    getLabel: () => (typeof title === 'string' ? title : closeLabel),
+    getLabel: () => collectTextLines(bodyRef.current)[0] ?? closeLabel,
     getState: () => ({variant}),
-    getText: () =>
-      [
-        typeof title === 'string' ? title : '',
-        typeof description === 'string' ? description : '',
-      ].filter(Boolean),
+    getText: () => collectTextLines(bodyRef.current),
+    getMessages: () => [{text: collectTextLines(bodyRef.current).join(': '), tone: variant}],
     actions: onClose
       ? {
           dismiss: () => {
@@ -81,7 +78,7 @@ export function Alert({
           {icon ?? <Icon size={16} />}
         </span>
       )}
-      <div className={classes.body}>
+      <div ref={bodyRef} className={classes.body}>
         {title && <AlertTitle>{title}</AlertTitle>}
         {description && <AlertDescription>{description}</AlertDescription>}
         {children}

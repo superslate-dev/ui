@@ -2,25 +2,34 @@
 
 Binary toggle switch with sm, md, and lg sizes plus label and description.
 
-## Install
+## Example
 
-```bash
-# Copy source via CLI
-npx @superslate/ui add switch
+```tsx
+import * as React from 'react'
+import {Switch} from '@superslate/ui'
 
-# Or import from npm
-npm install @superslate/ui
+export function Example() {
+  const [digest, setDigest] = React.useState(true)
+
+  return (
+    <Switch label="Weekly digest" checked={digest} onCheckedChange={next => setDigest(next)} />
+  )
+}
 ```
 
-## Metadata
+## Install
 
-- **Category:** interactive
-- **State machine:** @zag-js/switch
+- **npm:** `npm install @superslate/ui`, then import from `@superslate/ui` as above.
+- **Copy the code:** `npx @superslate/ui add switch`, then import from `<uiDir>/components/switch/Switch`.
+
+## Reference
+
 - **Exports:** `Switch`
 - **Agent actions:** `setChecked`
+- **State machine:** @zag-js/switch
 - **Registry JSON:** https://superslate.dev/ui/r/switch.json
 
-## Props
+## Types
 
 ```ts
 export interface SwitchProps {
@@ -38,5 +47,12 @@ export interface SwitchProps {
   value?: string | number
   className?: string
   'aria-label'?: string
+}
+
+export type ChangeSource = 'user' | 'agent' | 'programmatic'
+
+export interface ChangeDetails {
+  source: ChangeSource
+  cancel: () => void
 }
 ```

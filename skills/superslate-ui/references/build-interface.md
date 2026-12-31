@@ -27,4 +27,6 @@
 
 - Target `data-ss-ui="<name>"`, `data-state`, `data-variant`, `data-size`, `data-invalid`, `data-disabled`, and `data-highlighted` rather than internal class names.
 - Never hardcode hex colors for surfaces or text; use semantic tokens (`var(--background)`, `var(--card)`, `var(--foreground)`, `var(--muted-foreground)`, `var(--border)`, `var(--primary)`, `var(--destructive)`).
+- `Field.Error` always shows its children, so render it only when there is an error.
+- There is no table component. Use a plain `<table>`, and agents will read each row's text.
 - Always wrap form inputs (`Input`, `Textarea`, `Select`, `Combobox`, `NumberInput`, `TagsInput`) in `Field.Root` with `Field.Label` so `id`, `aria-invalid`, and `aria-describedby` wire automatically.

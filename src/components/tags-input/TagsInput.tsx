@@ -52,7 +52,7 @@ export function TagsInput({
   'aria-label': ariaLabel,
   className,
 }: TagsInputProps) {
-  const {field, isInvalid, isDisabled} = useFieldControl({invalid, disabled})
+  const {field, isInvalid, isDisabled, describedBy} = useFieldControl({invalid, disabled})
   const isControlled = value !== undefined
   const rootRef = React.useRef<HTMLDivElement | null>(null)
   const apiRef = React.useRef<ReturnType<typeof tagsInput.connect> | null>(null)
@@ -97,6 +97,7 @@ export function TagsInput({
 
   const service = useMachine(tagsInput.machine, {
     id: React.useId(),
+    ids: field ? {input: field.id} : undefined,
     ...(isControlled ? {value} : {defaultValue}),
     max,
     allowOverflow,
@@ -133,7 +134,6 @@ export function TagsInput({
     <div
       ref={rootRef}
       {...api.getRootProps()}
-      aria-label={ariaLabel}
       data-ss-ui="tags-input"
       className={cn(classes.root, className)}
     >
@@ -166,7 +166,9 @@ export function TagsInput({
         ))}
         <input
           {...api.getInputProps()}
-          id={field?.id}
+          aria-label={ariaLabel}
+          aria-describedby={describedBy}
+          aria-invalid={isInvalid || undefined}
           placeholder={placeholder}
           className={classes.input}
         />

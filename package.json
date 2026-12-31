@@ -1,6 +1,6 @@
 {
   "name": "@superslate/ui",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Agent-ready React 19 UI primitives, composable headless behaviors, and WebMCP agent bridge built on Zag.js state machines, plain CSS Modules, and OKLCH semantic tokens. Zero Tailwind required.",
   "type": "module",
   "license": "MIT",

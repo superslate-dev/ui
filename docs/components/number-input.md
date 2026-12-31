@@ -2,25 +2,41 @@
 
 Bounded numeric input with increment/decrement steppers, min/max clamping, and Field wiring.
 
-## Install
+## Example
 
-```bash
-# Copy source via CLI
-npx @superslate/ui add number-input
+```tsx
+import * as React from 'react'
+import {Field, NumberInput} from '@superslate/ui'
 
-# Or import from npm
-npm install @superslate/ui
+export function Example() {
+  const [seats, setSeats] = React.useState('5')
+
+  return (
+    <Field.Root>
+      <Field.Label>Seats</Field.Label>
+      <NumberInput min={1} max={50} value={seats} onValueChange={next => setSeats(next)} />
+    </Field.Root>
+  )
+}
 ```
 
-## Metadata
+## Good to know
 
-- **Category:** interactive
-- **State machine:** @zag-js/number-input
+- `value` is a string. `onValueChange` receives the string first, then the number.
+
+## Install
+
+- **npm:** `npm install @superslate/ui`, then import from `@superslate/ui` as above.
+- **Copy the code:** `npx @superslate/ui add number-input`, then import from `<uiDir>/components/number-input/NumberInput`.
+
+## Reference
+
 - **Exports:** `NumberInput`
 - **Agent actions:** `setValue`, `increment`, `decrement`, `clear`
+- **State machine:** @zag-js/number-input
 - **Registry JSON:** https://superslate.dev/ui/r/number-input.json
 
-## Props
+## Types
 
 ```ts
 export interface NumberInputProps {
@@ -38,5 +54,12 @@ export interface NumberInputProps {
   name?: string
   'aria-label'?: string
   className?: string
+}
+
+export type ChangeSource = 'user' | 'agent' | 'programmatic'
+
+export interface ChangeDetails {
+  source: ChangeSource
+  cancel: () => void
 }
 ```

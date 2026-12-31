@@ -122,6 +122,7 @@ export function PinInput({
     <div
       ref={rootRef}
       {...api.getRootProps()}
+      role={ariaLabel ? 'group' : undefined}
       aria-label={ariaLabel}
       data-ss-ui="pin-input"
       className={cn(classes.root, className)}

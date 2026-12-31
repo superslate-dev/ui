@@ -87,6 +87,10 @@ export function AccordionRoot({
     reveals: {
       isOpen: () => true,
       open: () => {},
+      preserve: () => {
+        const previous = apiRef.current?.value ?? []
+        return () => apiRef.current?.setValue(previous)
+      },
       getSections: () => {
         const activeValues = new Set(apiRef.current?.value ?? [])
         return readAccordionItems(rootRef.current)

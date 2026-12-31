@@ -13,7 +13,11 @@
     "isolatedModules": true,
     "resolveJsonModule": true,
     "types": ["bun", "node", "vite/client"],
-    "noEmit": true
+    "noEmit": true,
+    "paths": {
+      "@superslate/ui": ["./src/index.ts"],
+      "@superslate/ui/agent": ["./src/agent.ts"]
+    }
   },
-  "include": ["src", "studio", "tests"]
+  "include": ["src", "studio", "tests", "examples"]
 }

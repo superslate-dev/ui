@@ -105,23 +105,21 @@ export function Toaster({store = toaster, label = 'Notifications', className}: T
   })
   const api = zagToast.group.connect(service, normalizeProps)
   const items = api.getToasts()
+  const textOfToast = (item: (typeof items)[number]) =>
+    [item.title, item.description].filter(part => typeof part === 'string' && part).join(': ')
 
   useAgentControl({
     component: 'toast',
     elementRef: groupRef,
+    pageLevel: true,
     getLabel: () => label,
     isShown: () => items.length > 0,
     getState: () => ({
       count: items.length,
     }),
-    getText: () =>
-      items
-        .map(item =>
-          [typeof item.title === 'string' ? item.title : '', typeof item.description === 'string' ? item.description : '']
-            .filter(Boolean)
-            .join(': '),
-        )
-        .filter(Boolean),
+    getText: () => items.map(textOfToast).filter(Boolean),
+    getMessages: () =>
+      items.map(item => ({id: item.id, text: textOfToast(item), tone: item.type})),
     getButtons: () => collectButtonsIn(groupRef.current),
     actions: {
       dismiss: () => {

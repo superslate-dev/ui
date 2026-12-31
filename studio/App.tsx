@@ -23,6 +23,7 @@ interface RegistryItem {
   zag: string | null
   description: string
   agentActions?: string[]
+  example: string
   dependencies: string[]
   registryDependencies: string[]
   files: RegistryFile[]
@@ -445,7 +446,7 @@ function PreviewPanel({name, uiPreset, onPresetChange, uiMode, onModeChange, rad
 }
 
 function codeTextFor(codeTab: CodeTab, item: RegistryItem): string {
-  if (codeTab === 'npm') return COMPONENT_DEMOS[item.name]?.usage ?? ''
+  if (codeTab === 'npm') return item.example
   const suffix = codeTab === 'tsx' ? '.tsx' : '.css'
   return item.files.find(f => f.path.endsWith(suffix))?.content ?? ''
 }

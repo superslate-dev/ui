@@ -2,27 +2,39 @@
 
 User or entity thumbnail with image fallback, deterministic OKLCH initials, and status dot.
 
-## Install
+## Example
 
-```bash
-# Copy source via CLI
-npx @superslate/ui add avatar
+```tsx
+import {Avatar} from '@superslate/ui'
 
-# Or import from npm
-npm install @superslate/ui
+export function Example() {
+  return (
+    <Avatar name="Ada Lovelace" size="md" status="online" />
+  )
+}
 ```
 
-## Metadata
+## Install
 
-- **Category:** core
-- **State machine:** None (zero external runtime dependencies)
+- **npm:** `npm install @superslate/ui`, then import from `@superslate/ui` as above.
+- **Copy the code:** `npx @superslate/ui add avatar`, then import from `<uiDir>/components/avatar/Avatar`.
+
+## Reference
+
 - **Exports:** `Avatar`
-- **Agent actions:** Presentation / non-interactive
+- **Agent actions:** none
+- **State machine:** none
 - **Registry JSON:** https://superslate.dev/ui/r/avatar.json
 
-## Props
+## Types
 
 ```ts
+export type AvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl'
+
+export type AvatarShape = 'circle' | 'rounded'
+
+export type AvatarStatus = 'online' | 'busy' | 'away' | 'offline'
+
 export interface AvatarProps extends React.HTMLAttributes<HTMLSpanElement> {
   src?: string | null
   alt?: string

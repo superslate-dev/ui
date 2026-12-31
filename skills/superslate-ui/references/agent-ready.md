@@ -19,17 +19,30 @@ Every interactive `@superslate/ui` primitive automatically joins the runtime age
    - `data-agent-hidden` on internal debug panels or regions agents must not read or mutate.
 
 4. **Connect the bridge (in-app copilot or WebMCP).**
-   ```ts
-   import {createAgent, agentTools, registerTools, createHistory} from '@superslate/ui/agent'
+   ```tsx
+   import * as React from 'react'
+   import {createAgent, registerTools} from '@superslate/ui/agent'
 
-   const agent = createAgent({
-     allow: step => !step.confirm || window.confirm(step.confirm),
-   })
+   export function AgentBridge() {
+     React.useEffect(() => {
+       const agent = createAgent({
+         allow: step => !step.confirm || window.confirm(step.confirm),
+       })
+       const unregister = registerTools(agent)
+       return () => {
+         unregister()
+         agent.destroy()
+       }
+     }, [])
 
-   // Expose to WebMCP-capable browsers (safe no-op if unsupported):
-   const unregister = registerTools(agent, {allow: () => true})
-
-   // Track and undo agent edits independently of human edits:
-   const history = createHistory(agent)
-   await history.undoSource('agent')
+     return null
+   }
    ```
+   - Mount it once. `registerTools` does nothing in browsers without WebMCP.
+   - `createAgent({allow})` is the only place that approves marked steps. `registerTools(agent, {allow})` can only refuse more, so leave it out unless WebMCP needs tighter rules than your own copilot.
+   - Use `createHistory(agent)` and `history.undoSource('agent')` to undo only the agent's edits.
+
+5. **Make results readable.** `act` reports what the page shows, so show it with components the bridge can read.
+   - Put errors in `Field.Error`, or set `aria-invalid`. A press that produces field errors returns `ok: false` with an `invalid` list.
+   - Set `isLoading` on the button while saving. `act` waits for it.
+   - Announce outcomes with `toaster` or `Alert`, using string titles. They come back in `messages`.

@@ -229,15 +229,17 @@ const result = await agent.act({
             {label: 'By accessible label', text: 'From Field.Label, label prop, Dialog.Title, or aria-label, e.g. "Primary region".'},
             {label: 'By section path', text: 'Disambiguate duplicate names with "Section > Label", e.g. "Billing > Auto renew".'},
             {label: 'By row text', text: 'Add data-agent-row on repeating rows so {ref: "Maya Lin", action: "press", args: ["Remove member"]} targets her menu.'},
-            {label: 'Automatic reveal', text: 'Controls inside closed Tabs, Accordions, Collapsibles, Menus, or Dialogs are automatically revealed before running the step.'},
+            {label: 'Automatic reveal', text: 'Closed Tabs, Accordions, Collapsibles, and Dialogs are opened to reach a control, and put back if nothing matches.'},
             {label: 'Pre-save guards', text: 'Use {ref: "...", action: "expect", args: ["Atlas"]} to assert state before pressing Save; execution stops at the first failed step.'},
+            {label: 'Slow work', text: 'act() waits while a pressed Button has isLoading. For anything slower, add {ref: "toast", action: "waitFor", args: ["Saved"]}.'},
+            {label: 'Honest results', text: 'A press that produces field errors returns ok: false. The result also lists invalid fields, the alerts and toasts that appeared, and controls still pending.'},
           ],
         },
         {
           id: 'paginating-large-lists-reading-closed-tabs',
           heading: 'Paginating large lists & reading closed tabs',
           paragraphs: [
-            'Lists with more than 10 options omit inline items from snapshot() and report more: <count>. Agents inspect them on demand with query({within, from}), 50 items at a time, or scan closed tabs/accordions with query({closed: true}).',
+            'Lists with more than 10 options omit inline items from snapshot() and report more: <count>. Agents inspect them on demand with query({within, from}), 50 items at a time, or scan closed tabs/accordions with query({closed: true}), which restores them afterwards.',
           ],
           code: {
             title: 'query() examples',
@@ -266,7 +268,7 @@ const matches = await agent.query({text: 'billing'})`,
             rows: [
               [
                 'data-agent-confirm="<warning>"',
-                'Refuses execution unless allow(step) returns true (or Promise<true>). Without allow, fails with "Needs a person" and closes any temporarily opened dialog/menu.',
+                'Refuses the step unless createAgent({allow}) returns true (or Promise<true>). Without it, act() fails with "Needs a person" and closes any dialog or menu it opened.',
               ],
               [
                 'data-agent-hidden',
@@ -334,17 +336,17 @@ const {reverted, skipped} = await history.undoSource('agent')`,
           id: 'connect-a-webmcp-browser',
           heading: 'Connect a WebMCP browser',
           paragraphs: [
-            'registerTools(agent, {allow}) registers act, query, and snapshot on document.modelContext.registerTool with readOnlyHint, untrustedContentHint, and consequentialHint annotations. In browsers without WebMCP, it is a safe no-op.',
+            'registerTools(agent) registers act, query, and snapshot on document.modelContext.registerTool with readOnlyHint, untrustedContentHint, and consequentialHint annotations. In browsers without WebMCP, it is a safe no-op. Approval stays with createAgent({allow}); an allow passed to registerTools can only refuse more.',
           ],
           code: {
             title: 'src/webmcp.ts',
             content: `import {createAgent, registerTools} from '@superslate/ui/agent'
 
-const agent = createAgent()
-
-const unregister = registerTools(agent, {
+const agent = createAgent({
   allow: step => !step.confirm || window.confirm(step.confirm),
 })
+
+const unregister = registerTools(agent)
 
 // Call unregister() on cleanup (aborts registered WebMCP tools).`,
           },

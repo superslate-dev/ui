@@ -2,27 +2,35 @@
 
 Accessible status spinner with screen-reader label.
 
-## Install
+## Example
 
-```bash
-# Copy source via CLI
-npx @superslate/ui add spinner
+```tsx
+import {Spinner} from '@superslate/ui'
 
-# Or import from npm
-npm install @superslate/ui
+export function Example() {
+  return (
+    <Spinner size="md" label="Loading workspace" />
+  )
+}
 ```
 
-## Metadata
+## Install
 
-- **Category:** core
-- **State machine:** None (zero external runtime dependencies)
+- **npm:** `npm install @superslate/ui`, then import from `@superslate/ui` as above.
+- **Copy the code:** `npx @superslate/ui add spinner`, then import from `<uiDir>/components/spinner/Spinner`.
+
+## Reference
+
 - **Exports:** `Spinner`
-- **Agent actions:** Presentation / non-interactive
+- **Agent actions:** none
+- **State machine:** none
 - **Registry JSON:** https://superslate.dev/ui/r/spinner.json
 
-## Props
+## Types
 
 ```ts
+export type SpinnerSize = 'xs' | 'sm' | 'md' | 'lg'
+
 export interface SpinnerProps extends React.HTMLAttributes<HTMLSpanElement> {
   size?: SpinnerSize
   label?: string

@@ -47,7 +47,6 @@ import {
 } from '../src/index'
 
 export interface ComponentDemoSpec {
-  usage: string
   render: () => React.ReactNode
 }
 
@@ -822,329 +821,39 @@ function TagsInputDemo() {
 }
 
 export const COMPONENT_DEMOS: Record<string, ComponentDemoSpec> = {
-  accordion: {
-    render: () => <AccordionDemo />,
-    usage: `import {Accordion} from '@superslate/ui'
-
-<Accordion.Root variant="bordered" defaultValue={['tokens']}>
-  <Accordion.Item value="tokens">
-    <Accordion.Trigger>How are styles authored?</Accordion.Trigger>
-    <Accordion.Content>Plain CSS Modules + OKLCH tokens.</Accordion.Content>
-  </Accordion.Item>
-</Accordion.Root>`,
-  },
-  alert: {
-    render: () => <AlertDemo />,
-    usage: `import {Alert} from '@superslate/ui'
-
-<Alert
-  variant="success"
-  title="Migration verified"
-  description="Up, down, and replay checks passed."
-  onClose={() => {}}
-/>`,
-  },
-  'alert-dialog': {
-    render: () => <AlertDialogDemo />,
-    usage: `import {AlertDialog, Button} from '@superslate/ui'
-
-<AlertDialog.Root>
-  <AlertDialog.Trigger asChild>
-    <Button variant="destructive">Revoke API key</Button>
-  </AlertDialog.Trigger>
-  <AlertDialog.Content>
-    <AlertDialog.Header>
-      <AlertDialog.Title>Revoke production key?</AlertDialog.Title>
-      <AlertDialog.Description>This action cannot be undone.</AlertDialog.Description>
-    </AlertDialog.Header>
-    <AlertDialog.Footer>
-      <AlertDialog.Cancel asChild><Button variant="outline">Cancel</Button></AlertDialog.Cancel>
-      <AlertDialog.Action asChild><Button variant="destructive">Revoke</Button></AlertDialog.Action>
-    </AlertDialog.Footer>
-  </AlertDialog.Content>
-</AlertDialog.Root>`,
-  },
-  avatar: {
-    render: () => <AvatarDemo />,
-    usage: `import {Avatar} from '@superslate/ui'
-
-<Avatar name="Ada Lovelace" size="md" status="online" />`,
-  },
-  badge: {
-    render: () => <BadgeDemo />,
-    usage: `import {Badge} from '@superslate/ui'
-
-<Badge variant="success" dot>Operational</Badge>`,
-  },
-  breadcrumb: {
-    render: () => <BreadcrumbDemo />,
-    usage: `import {Breadcrumb} from '@superslate/ui'
-
-<Breadcrumb.Root>
-  <Breadcrumb.List>
-    <Breadcrumb.Item>
-      <Breadcrumb.Link href="/">Workspace</Breadcrumb.Link>
-      <Breadcrumb.Separator />
-    </Breadcrumb.Item>
-    <Breadcrumb.Item>
-      <Breadcrumb.Page>Billing</Breadcrumb.Page>
-    </Breadcrumb.Item>
-  </Breadcrumb.List>
-</Breadcrumb.Root>`,
-  },
-  button: {
-    render: () => <ButtonDemo />,
-    usage: `import {Button} from '@superslate/ui'
-
-<Button variant="default" size="md">Deploy</Button>
-<Button variant="outline" isLoading>Building…</Button>`,
-  },
-  card: {
-    render: () => <CardDemo />,
-    usage: `import {Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter, Button} from '@superslate/ui'
-
-<Card interactive>
-  <CardHeader bordered>
-    <CardTitle>Edge Worker</CardTitle>
-    <CardDescription>production</CardDescription>
-  </CardHeader>
-  <CardContent>Zero cold starts.</CardContent>
-  <CardFooter bordered><Button size="sm">Redeploy</Button></CardFooter>
-</Card>`,
-  },
-  checkbox: {
-    render: () => <CheckboxDemo />,
-    usage: `import {Checkbox} from '@superslate/ui'
-
-<Checkbox defaultChecked label="Require OIDC provenance" />`,
-  },
-  dialog: {
-    render: () => <DialogDemo />,
-    usage: `import {Dialog, Button} from '@superslate/ui'
-
-<Dialog.Root>
-  <Dialog.Trigger asChild><Button>Edit workspace</Button></Dialog.Trigger>
-  <Dialog.Content size="md">
-    <Dialog.Header>
-      <Dialog.Title>Workspace profile</Dialog.Title>
-      <Dialog.Description>Update your team settings.</Dialog.Description>
-    </Dialog.Header>
-    <Dialog.Body>...</Dialog.Body>
-    <Dialog.Footer>
-      <Dialog.Close asChild><Button variant="outline">Cancel</Button></Dialog.Close>
-      <Dialog.Close asChild><Button>Save</Button></Dialog.Close>
-    </Dialog.Footer>
-  </Dialog.Content>
-</Dialog.Root>`,
-  },
-  drawer: {
-    render: () => <DrawerDemo />,
-    usage: `import {Drawer, Button} from '@superslate/ui'
-
-<Drawer.Root>
-  <Drawer.Trigger asChild><Button variant="outline">Filters</Button></Drawer.Trigger>
-  <Drawer.Content side="right" size="md">
-    <Drawer.Header><Drawer.Title>Audit log filters</Drawer.Title></Drawer.Header>
-    <Drawer.Body>...</Drawer.Body>
-  </Drawer.Content>
-</Drawer.Root>`,
-  },
-  'empty-state': {
-    render: () => <EmptyStateDemo />,
-    usage: `import {EmptyState, Button} from '@superslate/ui'
-
-<EmptyState
-  title="No webhook endpoints yet"
-  description="Register a HTTPS receiver for signed events."
-  action={<Button size="sm">Create endpoint</Button>}
-/>`,
-  },
-  field: {
-    render: () => <FieldDemo />,
-    usage: `import {Field, Input} from '@superslate/ui'
-
-<Field.Root invalid={hasError} required>
-  <Field.Label>Workspace slug</Field.Label>
-  <Input prefix="superslate.dev/" />
-  <Field.Error>Use lowercase letters and hyphens.</Field.Error>
-</Field.Root>`,
-  },
-  input: {
-    render: () => <InputDemo />,
-    usage: `import {Input, Textarea} from '@superslate/ui'
-
-<Input prefix="https://" suffix=".superslate.dev" placeholder="workspace" />
-<Textarea placeholder="Release notes..." />`,
-  },
-  kbd: {
-    render: () => <KbdDemo />,
-    usage: `import {Kbd} from '@superslate/ui'
-
-<Kbd>⌘</Kbd><Kbd>K</Kbd>`,
-  },
-  menu: {
-    render: () => <MenuDemo />,
-    usage: `import {Menu, Button} from '@superslate/ui'
-
-<Menu.Root onSelect={console.log}>
-  <Menu.Trigger asChild><Button variant="outline">Actions</Button></Menu.Trigger>
-  <Menu.Content>
-    <Menu.Item value="settings" shortcut="⌘,">Settings</Menu.Item>
-    <Menu.Separator />
-    <Menu.Item value="delete" destructive>Delete</Menu.Item>
-  </Menu.Content>
-</Menu.Root>`,
-  },
-  pagination: {
-    render: () => <PaginationDemo />,
-    usage: `import {Pagination} from '@superslate/ui'
-
-<Pagination count={140} pageSize={10} page={page} onPageChange={setPage} />`,
-  },
-  popover: {
-    render: () => <PopoverDemo />,
-    usage: `import {Popover, Button} from '@superslate/ui'
-
-<Popover.Root placement="bottom">
-  <Popover.Trigger asChild><Button variant="outline">Rate limit</Button></Popover.Trigger>
-  <Popover.Content hasArrow>
-    <Popover.Title>API rate limit</Popover.Title>
-    <Popover.Description>Requests per minute.</Popover.Description>
-  </Popover.Content>
-</Popover.Root>`,
-  },
-  select: {
-    render: () => <SelectDemo />,
-    usage: `import {Select} from '@superslate/ui'
-
-const items = [{label: 'US East', value: 'us-east'}, {label: 'AP South', value: 'ap-south'}]
-
-<Select.Root items={items} defaultValue={['ap-south']}>
-  <Select.Trigger placeholder="Select region" />
-  <Select.Content />
-</Select.Root>`,
-  },
-  separator: {
-    render: () => <SeparatorDemo />,
-    usage: `import {Separator} from '@superslate/ui'
-
-<Separator />
-<Separator orientation="vertical" />`,
-  },
-  skeleton: {
-    render: () => <SkeletonDemo />,
-    usage: `import {Skeleton} from '@superslate/ui'
-
-<Skeleton variant="circle" width={40} height={40} />
-<Skeleton variant="text" width="80%" />`,
-  },
-  spinner: {
-    render: () => <SpinnerDemo />,
-    usage: `import {Spinner} from '@superslate/ui'
-
-<Spinner size="md" label="Loading workspace" />`,
-  },
-  switch: {
-    render: () => <SwitchDemo />,
-    usage: `import {Switch} from '@superslate/ui'
-
-<Switch defaultChecked label="Strict 2FA publishing" />`,
-  },
-  tabs: {
-    render: () => <TabsDemo />,
-    usage: `import {Tabs} from '@superslate/ui'
-
-<Tabs.Root defaultValue="overview">
-  <Tabs.List>
-    <Tabs.Trigger value="overview">Overview</Tabs.Trigger>
-    <Tabs.Trigger value="secrets">Secrets</Tabs.Trigger>
-  </Tabs.List>
-  <Tabs.Content value="overview">Overview panel</Tabs.Content>
-  <Tabs.Content value="secrets">Secrets panel</Tabs.Content>
-</Tabs.Root>`,
-  },
-  toast: {
-    render: () => <ToastDemo />,
-    usage: `import {Toaster, toaster, Button} from '@superslate/ui'
-
-// Render <Toaster /> once near your app root
-<Button onClick={() => toaster.success({title: 'Saved'})}>Save</Button>`,
-  },
-  tooltip: {
-    render: () => <TooltipDemo />,
-    usage: `import {Tooltip, Button} from '@superslate/ui'
-
-<Tooltip.Root placement="top">
-  <Tooltip.Trigger asChild><Button variant="outline">Hover</Button></Tooltip.Trigger>
-  <Tooltip.Content>Powered by @zag-js/tooltip</Tooltip.Content>
-</Tooltip.Root>`,
-  },
-  collapsible: {
-    render: () => <CollapsibleDemo />,
-    usage: `import {Collapsible} from '@superslate/ui'
-
-<Collapsible.Root defaultOpen>
-  <Collapsible.Trigger>Edge runtime bindings</Collapsible.Trigger>
-  <Collapsible.Content>DB, R2, and KV bindings.</Collapsible.Content>
-</Collapsible.Root>`,
-  },
-  combobox: {
-    render: () => <ComboboxDemo />,
-    usage: `import {Combobox} from '@superslate/ui'
-
-<Combobox
-  items={[{label: 'Cloudflare Workers', value: 'workers'}, {label: 'Bun', value: 'bun'}]}
-  defaultValue={['workers']}
-/>`,
-  },
-  command: {
-    render: () => <CommandDemo />,
-    usage: `import {Command} from '@superslate/ui'
-
-<Command
-  label="Workspace commands"
-  items={[{value: 'deploy', label: 'Deploy to production', keywords: ['ship']}]}
-  onSelect={item => console.log(item.value)}
-/>`,
-  },
-  'number-input': {
-    render: () => <NumberInputDemo />,
-    usage: `import {NumberInput} from '@superslate/ui'
-
-<NumberInput defaultValue="8" min={1} max={100} />`,
-  },
-  'pin-input': {
-    render: () => <PinInputDemo />,
-    usage: `import {PinInput} from '@superslate/ui'
-
-<PinInput label="Verification code" length={6} onValueComplete={(_v, code) => console.log(code)} />`,
-  },
-  progress: {
-    render: () => <ProgressDemo />,
-    usage: `import {Progress} from '@superslate/ui'
-
-<Progress label="Build pipeline" value={68} showValue />`,
-  },
-  'radio-group': {
-    render: () => <RadioGroupDemo />,
-    usage: `import {RadioGroup} from '@superslate/ui'
-
-<RadioGroup
-  label="Billing plan"
-  defaultValue="pro"
-  items={[{value: 'starter', label: 'Starter'}, {value: 'pro', label: 'Pro'}]}
-/>`,
-  },
-  slider: {
-    render: () => <SliderDemo />,
-    usage: `import {Slider} from '@superslate/ui'
-
-<Slider label="Worker concurrency" min={1} max={16} defaultValue={[6]} />`,
-  },
-  'tags-input': {
-    render: () => <TagsInputDemo />,
-    usage: `import {TagsInput} from '@superslate/ui'
-
-<TagsInput label="Release keywords" defaultValue={['react-19', 'webmcp']} />`,
-  },
+  accordion: {render: () => <AccordionDemo />},
+  alert: {render: () => <AlertDemo />},
+  'alert-dialog': {render: () => <AlertDialogDemo />},
+  avatar: {render: () => <AvatarDemo />},
+  badge: {render: () => <BadgeDemo />},
+  breadcrumb: {render: () => <BreadcrumbDemo />},
+  button: {render: () => <ButtonDemo />},
+  card: {render: () => <CardDemo />},
+  checkbox: {render: () => <CheckboxDemo />},
+  dialog: {render: () => <DialogDemo />},
+  drawer: {render: () => <DrawerDemo />},
+  'empty-state': {render: () => <EmptyStateDemo />},
+  field: {render: () => <FieldDemo />},
+  input: {render: () => <InputDemo />},
+  kbd: {render: () => <KbdDemo />},
+  menu: {render: () => <MenuDemo />},
+  pagination: {render: () => <PaginationDemo />},
+  popover: {render: () => <PopoverDemo />},
+  select: {render: () => <SelectDemo />},
+  separator: {render: () => <SeparatorDemo />},
+  skeleton: {render: () => <SkeletonDemo />},
+  spinner: {render: () => <SpinnerDemo />},
+  switch: {render: () => <SwitchDemo />},
+  tabs: {render: () => <TabsDemo />},
+  toast: {render: () => <ToastDemo />},
+  tooltip: {render: () => <TooltipDemo />},
+  collapsible: {render: () => <CollapsibleDemo />},
+  combobox: {render: () => <ComboboxDemo />},
+  command: {render: () => <CommandDemo />},
+  'number-input': {render: () => <NumberInputDemo />},
+  'pin-input': {render: () => <PinInputDemo />},
+  progress: {render: () => <ProgressDemo />},
+  'radio-group': {render: () => <RadioGroupDemo />},
+  slider: {render: () => <SliderDemo />},
+  'tags-input': {render: () => <TagsInputDemo />},
 }

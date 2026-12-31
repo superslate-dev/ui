@@ -2,25 +2,31 @@
 
 Horizontal or vertical hairline divider with optional semantic separator role.
 
-## Install
+## Example
 
-```bash
-# Copy source via CLI
-npx @superslate/ui add separator
+```tsx
+import {Separator} from '@superslate/ui'
 
-# Or import from npm
-npm install @superslate/ui
+export function Example() {
+  return (
+    <Separator />
+  )
+}
 ```
 
-## Metadata
+## Install
 
-- **Category:** core
-- **State machine:** None (zero external runtime dependencies)
+- **npm:** `npm install @superslate/ui`, then import from `@superslate/ui` as above.
+- **Copy the code:** `npx @superslate/ui add separator`, then import from `<uiDir>/components/separator/Separator`.
+
+## Reference
+
 - **Exports:** `Separator`
-- **Agent actions:** Presentation / non-interactive
+- **Agent actions:** none
+- **State machine:** none
 - **Registry JSON:** https://superslate.dev/ui/r/separator.json
 
-## Props
+## Types
 
 ```ts
 export interface SeparatorProps extends React.HTMLAttributes<HTMLDivElement> {
